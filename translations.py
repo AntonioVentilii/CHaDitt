@@ -1,6 +1,7 @@
+from typing import NamedTuple
+
 localized_messages = {
     "en": {
-        "language_name": "English",
         "unsupported_content": "Sorry, my only purpose is to process audio messages. "
                                "I can't process {message_type} yet.",
         "changed_language": "Your language has been changed to \'{language}\'.",
@@ -21,7 +22,6 @@ localized_messages = {
         "action_failed": "Sorry, something went wrong. Please try again in a moment.",
     },
     "it": {
-        "language_name": "Italian",
         "unsupported_content": "Mi dispiace, il mio unico scopo è elaborare messaggi audio. "
                                "Non posso ancora elaborare {message_type}.",
         "changed_language": "La tua lingua è stata cambiata in \'{language}\'.",
@@ -42,7 +42,6 @@ localized_messages = {
         "action_failed": "Mi dispiace, qualcosa è andato storto. Riprova tra poco.",
     },
     "es": {
-        "language_name": "Spanish",
         "unsupported_content": "Lo siento, mi único propósito es procesar mensajes de audio. "
                                "No puedo procesar {message_type} aún.",
         "changed_language": "Tu idioma ha sido cambiado a \'{language}\'.",
@@ -63,7 +62,6 @@ localized_messages = {
         "action_failed": "Lo siento, algo salió mal. Inténtalo de nuevo en un momento.",
     },
     "pt": {
-        "language_name": "Brazilian Portuguese",
         "unsupported_content": "Desculpe, meu único propósito é processar mensagens de áudio. "
                                "Não consigo processar {message_type} ainda.",
         "changed_language": "Seu idioma foi alterado para \'{language}\'.",
@@ -84,7 +82,6 @@ localized_messages = {
         "action_failed": "Desculpe, algo deu errado. Tente de novo daqui a pouco.",
     },
     "fr": {
-        "language_name": "French",
         "unsupported_content": "Désolé, mon seul but est de traiter les messages audio. "
                                "Je ne peux pas traiter {message_type} encore.",
         "changed_language": "Votre langue a été changée en \'{language}\'.",
@@ -105,7 +102,6 @@ localized_messages = {
         "action_failed": "Désolé, quelque chose s'est mal passé. Réessayez dans un instant.",
     },
     "de": {
-        "language_name": "German",
         "unsupported_content": "Entschuldigung, mein einziger Zweck ist es, Sprachnachrichten zu verarbeiten. "
                                "Ich kann {message_type} noch nicht verarbeiten.",
         "changed_language": "Ihre Sprache wurde auf \'{language}\' geändert.",
@@ -133,14 +129,20 @@ DEFAULT_LANGUAGE = 'it'
 
 AVAILABLE_LANGUAGES = list(localized_messages.keys())
 
-# How each language calls itself, as the translation menu lists it.
-LANGUAGE_LABELS = {
-    "it": "🇮🇹 Italiano",
-    "en": "🇬🇧 English",
-    "es": "🇪🇸 Español",
-    "pt": "🇵🇹 Português",
-    "fr": "🇫🇷 Français",
-    "de": "🇩🇪 Deutsch",
+
+class Language(NamedTuple):
+    name: str  # in English, as the model is told it in the translation prompt
+    label: str  # how the language names itself, with a flag, as the translation menu lists it
+
+
+# Every supported language, in the order of the translation menu. Each one has a block in `localized_messages`.
+LANGUAGES = {
+    'it': Language('Italian', '🇮🇹 Italiano'),
+    'en': Language('English', '🇬🇧 English'),
+    'es': Language('Spanish', '🇪🇸 Español'),
+    'pt': Language('Brazilian Portuguese', '🇵🇹 Português'),
+    'fr': Language('French', '🇫🇷 Français'),
+    'de': Language('German', '🇩🇪 Deutsch'),
 }
 
 # A sender's language before they choose one, from the country calling code their WhatsApp id starts with: the
@@ -178,6 +180,11 @@ def language_for_wa_id(wa_id: str) -> str:
     return DEFAULT_LANGUAGE
 
 
+def language_name(language_iso: str) -> str:
+    """The English name of a language, for a prompt; the default language's for an unknown code."""
+    return LANGUAGES.get(language_iso, LANGUAGES[DEFAULT_LANGUAGE]).name
+
+
 def get_localized_message(language_iso: str, message_key: str, **kwargs) -> str:
     language_messages = localized_messages.get(language_iso, localized_messages[DEFAULT_LANGUAGE])
     if message_key not in language_messages:
@@ -188,7 +195,7 @@ def get_localized_message(language_iso: str, message_key: str, **kwargs) -> str:
 
 def check_supported_language(iso_code: str, language: str) -> tuple[bool, str]:
     if iso_code in localized_messages:
-        ret = get_localized_message(iso_code, 'changed_language', language=iso_code)
+        ret = get_localized_message(iso_code, 'changed_language', language=LANGUAGES[iso_code].label)
         success = True
     else:
         ret = get_localized_message(language, 'language_not_supported', language=iso_code)

@@ -24,7 +24,7 @@ Read freely; change only when the task asks for it.
 | `requirements.in`, `requirements.txt`  | New dependencies need Antonio's approval. `requirements.txt` is **generated** by `uv pip compile` (command at its top); never edit it by hand. |
 | `.github/workflows/**`                 | The smoke test gates the production deploy.                                               |
 | `scripts/**`                           | They change config on the production Heroku app.                                          |
-| `.env.template`                        | Lists every variable the app reads; keep it in step with `configs.py` and `app.py`.        |
+| `.env.template`                        | The variables a local run needs; keep it in step with `configs.py` and `app.py`. `IS_TESTING` and `LOCAL_DEV_URL` are left out: only `scripts/` sets them, on Heroku. |
 | `LICENSE`                              | Not open source; never change it.                                                          |
 
 ## What an agent may do without asking

@@ -10,8 +10,11 @@ end are in the code but must not be copied.
   delivery statuses, drops banned and (on the test route) non-debug senders, marks the message read,
   then dispatches on `message['type']` to one `process_*` method.
 - Each `process_*` method reads `recipient_id`, `message_id` and the sender's language at its top,
-  starts a timer, and ends in exactly one outcome log line. Example: `process_audio`
-  ([`message_processor.py:254`](../../message_processor.py)).
+  starts a timer, and ends in one outcome log line. Example: `process_audio`
+  ([`message_processor.py:254`](../../message_processor.py)). Two exceptions in `process_text`
+  ([`message_processor.py:369`](../../message_processor.py)): a typed reply that names an action
+  leaves its outcome to `process_action`, and one that names nothing sends `choice_not_recognized`
+  with no outcome line after `received` (a gap to close, not a pattern to copy).
 - The route always answers `{'success': True}` when the handler returns. An exception becomes a 500,
   which makes Meta retry: raise only when a retry could help (the transcription), not for side calls.
 

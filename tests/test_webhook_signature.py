@@ -89,11 +89,22 @@ class TestWebhookRouteTest(WebhookTestCase):
         self.assertEqual(response.status_code, 401)
         self.process.assert_not_called()
 
-    def test_enabled_and_signed_is_processed_in_debug(self):
-        with mock.patch.object(app, 'TEST_WEBHOOK_ENABLED', True):
+    def test_enabled_and_signed_is_processed_by_the_test_processor(self):
+        test_processor = mock.Mock()
+        test_processor.process_webhook_post_request.return_value = {'success': True}
+        with mock.patch.object(app, 'TEST_WEBHOOK_ENABLED', True), \
+                mock.patch.object(app, 'test_message_processor', return_value=test_processor):
             response = self.post('/test/webhook', {'X-Hub-Signature-256': signature(BODY)})
         self.assertEqual(response.status_code, 200)
-        self.process.assert_called_once_with(json.loads(BODY), debug=True)
+        test_processor.process_webhook_post_request.assert_called_once_with(json.loads(BODY))
+        self.process.assert_not_called()
+
+    def test_test_processor_marks_replies_and_answers_only_debug_senders(self):
+        test_processor = app.test_message_processor()
+        self.assertEqual(test_processor.prefixed('hi'), '*DEBUG*: hi')
+        self.assertIs(test_processor.only_senders, app.DEBUG_CHAT_IDS)
+        self.assertEqual(app.message_processor.prefixed('hi'), 'hi')
+        self.assertIsNone(app.message_processor.only_senders)
 
 
 if __name__ == '__main__':

@@ -83,9 +83,7 @@ end up in `heroku logs` and the Papertrail add-on.
   ([`message_processor.py:325`](../../message_processor.py), `:344`), and the "transcribe, log the
   failed stage" block twice (`process_audio`, `transcribe_again`). Extract instead of adding a third.
 - Two OpenAI client styles: a module-level client in `chat.py`, one per call in `audio.py`.
-- `app.py` reads `OPENAI_API_KEY` and never uses it, and calls `load_dotenv()` like `configs.py`:
-  environment reading belongs in `configs.py`.
-- `forward_to_local_dev` ([`app.py:23`](../../app.py)) returns a tuple on one path and `None` on the
+- `forward_to_local_dev` ([`app.py:19`](../../app.py)) returns a tuple on one path and `None` on the
   others, and the caller ignores both.
 - `raise Exception(...)` and bare `except Exception` instead of specific types.
 - Every `# noqa` in the code marks a function over a quality-gate limit: a baseline to shrink, not a

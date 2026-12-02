@@ -32,7 +32,7 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `send_transcription(...)`               | 196  | Transcription with buttons, split when longer than a button body |
 | `transcribe(media_id, progress)`        | 283  | Download, convert to mp3, transcribe; records the stage reached |
 | `debug_prefix(text, debug)`             | 250  | Marks replies on the test route                                 |
-| `send_failure(...)`                     | 389  | Best-effort "something went wrong" in the sender's language     |
+| `send_failure(...)`                     | 390  | Best-effort "something went wrong" in the sender's language     |
 
 ## Constants
 

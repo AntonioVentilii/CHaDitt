@@ -371,6 +371,7 @@ class MessageProcessor:
             if action:
                 self.process_action(message, wa_id, action, debug)
                 return
+            log_outcome('text', recipient_id, message_id, 'choice not recognized', started)
             reply = get_localized_message(language, 'choice_not_recognized')
             self.send_text(recipient_id, self.debug_prefix(reply, debug), message_id)
             return

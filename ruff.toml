@@ -3,7 +3,9 @@ target-version = "py314"
 
 [lint]
 # The quality gate. Limits are for new code; the few functions already over one carry a `noqa` naming the
-# rule, and RUF100 fails on a `noqa` that is no longer needed, so the list only shrinks.
+# rule, and RUF100 fails on a `noqa` that is no longer needed, so the list of exemptions only shrinks. A `noqa`
+# on a `def` exempts the whole function from that rule: those functions are unchecked until split, so never
+# grow them (the cleanup splits them and removes the `noqa`).
 # PLR1702 (nesting depth) is a preview rule, enabled alone.
 select = ["E", "F", "C90", "PLR0911", "PLR0912", "PLR0913", "PLR0915", "PLR1702", "ERA", "FBT001", "FBT002", "RUF100"]
 preview = true

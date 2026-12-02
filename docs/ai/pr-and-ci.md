@@ -53,7 +53,7 @@ production.
 
 The functions already over a limit carry `# noqa: <rule>` on their `def` line, and the files over
 300 lines have a cap at today's size. Ruff's RUF100 fails on a `noqa` that is no longer needed, so
-the baseline only shrinks: when a change brings a function under a limit, remove its `noqa`; when it
+the baseline only shrinks (a `noqa` on a `def` exempts the whole function, so never grow one): when a change brings a function under a limit, remove its `noqa`; when it
 shrinks a capped file, lower or remove its cap. Never add a `noqa`, raise a limit or a cap, or
 loosen the threshold to get to green (rule 11 of the standard): split the function instead.
 

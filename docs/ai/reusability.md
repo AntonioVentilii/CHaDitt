@@ -7,44 +7,49 @@ Everything shared that already exists. Search here before writing a helper, a co
 
 | Name                         | Line | What it does                                                                 |
 | ---------------------------- | ---- | ---------------------------------------------------------------------------- |
-| `masked(sender)`             | 40   | Last four digits of a WhatsApp id, for logs                                  |
-| `short_id(message_id)`       | 45   | Last eight characters of a message id, for logs                              |
-| `MetaError`                  | 49   | What `raise_with_meta_error` raises when Meta refuses a call                 |
-| `WHATSAPP_ERRORS`            | 54   | What a WhatsApp call raises: `MetaError` or a `requests` error               |
-| `raise_with_meta_error`      | 57   | `WhatsAppAPI` error handler that keeps Meta's answer                         |
-| `log_outcome(kind, ...)`     | 62   | The one log line per outcome, with elapsed time                              |
-| `log_statuses(statuses)`     | 67   | One log line per delivery status, with Meta's error codes                    |
-| `describe(e)`                | 73   | `Type: message` of an exception, for logs                                    |
-| `split_text(text, limit)`    | 77   | Cuts a text into WhatsApp-sized pieces at a line break or a space            |
-| `parse_reply_id(reply_id)`   | 93   | `(action, target language, media id)` of a button or menu row id             |
-| `translation_languages(iso)` | 102   | Language name to translate into, and the fallback when already in it         |
-| `run_action(action, text, target)` | 109 | Dispatches an action name to its OpenAI function                         |
-| `action_from_typed_choice(text)` | 119 | `1`, `2`, `3` typed in reply to a transcription, as an action            |
+| `masked(sender)`             | 39   | Last four digits of a WhatsApp id, for logs                                  |
+| `short_id(message_id)`       | 44   | Last eight characters of a message id, for logs                              |
+| `log_outcome(kind, ...)`     | 48   | The one log line per outcome, with elapsed time                              |
+| `log_statuses(statuses)`     | 53   | One log line per delivery status, with Meta's error codes                    |
+| `describe(e)`                | 59   | `Type: message` of an exception, for logs                                    |
+| `split_text(text, limit)`    | 63   | Cuts a text into WhatsApp-sized pieces at a line break or a space            |
+| `parse_reply_id(reply_id)`   | 79   | `(action, target language, media id)` of a button or menu row id             |
+| `translation_languages(iso)` | 88    | Language name to translate into, and the fallback when already in it         |
+| `run_action(action, text, target)` | 95  | Dispatches an action name to its OpenAI function                         |
+| `action_from_typed_choice(text)` | 105 | `1`, `2`, `3` typed in reply to a transcription, as an action            |
+
+## Errors of WhatsApp calls (`whatsapp_errors.py`)
+
+| Name                         | Line | What it does                                                                 |
+| ---------------------------- | ---- | ---------------------------------------------------------------------------- |
+| `MetaError`                  | 7    | What `raise_with_meta_error` raises when Meta refuses a call                 |
+| `WHATSAPP_ERRORS`            | 12   | What a WhatsApp call raises: `MetaError` or a `requests` error               |
+| `raise_with_meta_error`      | 15   | `WhatsAppAPI` error handler that keeps Meta's answer                         |
 
 ## `MessageProcessor` methods
 
 | Method                                  | Line | What it does                                                    |
 | --------------------------------------- | ---- | --------------------------------------------------------------- |
-| `get_/set_user_language`                | 134  | A sender's language, defaulting to the one of their number      |
-| `get_/set_user_transcription`           | 140  | A transcription by the id of a message that shows it            |
-| `send_reaction`, `mark_as_read`         | 149  | Best-effort side calls                                          |
-| `send_text(to, text, reply_to)`         | 161  | Text reply, split and chained when long; returns the ids        |
-| `send_buttons(...)`                     | 171  | Body with one reply button per action                           |
-| `send_language_menu(...)`               | 187  | List of languages to translate into                             |
-| `send_transcription(...)`               | 206  | Transcription with buttons, split when longer than a button body |
-| `transcribe(media_id, progress)`        | 294  | Download, convert to mp3, transcribe; records the stage reached |
-| `debug_prefix(text, debug)`             | 260  | Marks replies on the test route                                 |
-| `send_failure(...)`                     | 402  | Best-effort "something went wrong" in the sender's language     |
+| `get_/set_user_language`                | 120  | A sender's language, defaulting to the one of their number      |
+| `get_/set_user_transcription`           | 126  | A transcription by the id of a message that shows it            |
+| `send_reaction`, `mark_as_read`         | 135  | Best-effort side calls                                          |
+| `send_text(to, text, reply_to)`         | 147  | Text reply, split and chained when long; returns the ids        |
+| `send_buttons(...)`                     | 157  | Body with one reply button per action                           |
+| `send_language_menu(...)`               | 173  | List of languages to translate into                             |
+| `send_transcription(...)`               | 192  | Transcription with buttons, split when longer than a button body |
+| `transcribe(media_id, progress)`        | 280  | Download, convert to mp3, transcribe; records the stage reached |
+| `debug_prefix(text, debug)`             | 246  | Marks replies on the test route                                 |
+| `send_failure(...)`                     | 388  | Best-effort "something went wrong" in the sender's language     |
 
 ## Constants
 
 | Name                                         | Where                                  | Meaning                                   |
 | -------------------------------------------- | -------------------------------------- | ----------------------------------------- |
 | `PROCESSING_`, `WORKING_`, `DONE_`, `FAILED_REACTION` | `message_processor.py:16`     | The progress emojis                       |
-| `BUTTONS_BODY_MAX_CHARS`, `BUTTON_TITLE_MAX_CHARS`, `LIST_ROW_TITLE_MAX_CHARS`, `TEXT_BODY_MAX_CHARS` | `message_processor.py:23` | WhatsApp limits |
-| `META_ERROR_BODY_MAX_CHARS`                  | `message_processor.py:21`              | How much of Meta's error to keep          |
-| `FALLBACK_TRANSLATION_LANGUAGE`              | `message_processor.py:29`              | Target when the text is already in the default language |
-| `ACTIONS`                                    | `message_processor.py:37`              | The reply buttons, in order               |
+| `BUTTONS_BODY_MAX_CHARS`, `BUTTON_TITLE_MAX_CHARS`, `LIST_ROW_TITLE_MAX_CHARS`, `TEXT_BODY_MAX_CHARS` | `message_processor.py:22` | WhatsApp limits |
+| `META_ERROR_BODY_MAX_CHARS`                  | `whatsapp_errors.py:4`                 | How much of Meta's error to keep          |
+| `FALLBACK_TRANSLATION_LANGUAGE`              | `message_processor.py:28`              | Target when the text is already in the default language |
+| `ACTIONS`                                    | `message_processor.py:36`              | The reply buttons, in order               |
 | `DEFAULT_LANGUAGE`                           | `translations.py:132`                  | `it`                                      |
 | `LANGUAGE_LABELS`                            | `translations.py:137`                  | How each language names itself, with a flag |
 | `COUNTRY_CALLING_CODE_LANGUAGES`             | `translations.py:151`                  | Calling code to language                  |

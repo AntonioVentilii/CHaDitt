@@ -5,13 +5,14 @@ import requests
 from openai import OpenAIError
 
 import message_processor as mp
+from whatsapp_errors import MetaError, raise_with_meta_error
 
 
 class MetaErrorTest(unittest.TestCase):
     def test_keeps_meta_answer(self):
         response = mock.Mock(status_code=400, text='{"error": "bad"}')
-        with self.assertRaisesRegex(mp.MetaError, 'Meta answered 400: {"error": "bad"}'):
-            mp.raise_with_meta_error(None, response, {})
+        with self.assertRaisesRegex(MetaError, 'Meta answered 400: {"error": "bad"}'):
+            raise_with_meta_error(None, response, {})
 
 
 class SideCallsTest(unittest.TestCase):
@@ -20,7 +21,7 @@ class SideCallsTest(unittest.TestCase):
         self.processor.wa = mock.Mock()
 
     def test_whatsapp_errors_are_logged_not_raised(self):
-        for error in (mp.MetaError('refused'), requests.ConnectionError('down')):
+        for error in (MetaError('refused'), requests.ConnectionError('down')):
             self.processor.wa.send_reaction.side_effect = error
             self.processor.wa.mark_as_read.side_effect = error
             self.processor.wa.send_text.side_effect = error

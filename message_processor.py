@@ -1,6 +1,5 @@
 import time
 
-import requests
 from openai import OpenAIError
 from whatsapp_wrapper import WhatsAppAPI
 from whatsapp_wrapper.audio_utilities import convert_audio_to_mp3
@@ -12,13 +11,13 @@ from openai_wrapper.chat import correct_text, summarize_text, translate_text
 from openai_wrapper.language import get_intended_language_iso
 from translations import (DEFAULT_LANGUAGE, LANGUAGE_LABELS, check_supported_language, get_localized_message,
                           language_for_wa_id)
+from whatsapp_errors import WHATSAPP_ERRORS, raise_with_meta_error
 
 PROCESSING_REACTION = '👂'
 # On a tapped button or a picked language while the model works on it.
 WORKING_REACTION = '⏳'
 DONE_REACTION = '✅'
 FAILED_REACTION = '❌'
-META_ERROR_BODY_MAX_CHARS = 500
 # WhatsApp allows at most 1024 characters in the body of a message with reply buttons.
 BUTTONS_BODY_MAX_CHARS = 1024
 # And at most 20 characters in a button's title, 24 in a list row's.
@@ -44,19 +43,6 @@ def masked(sender: str) -> str:
 
 def short_id(message_id: str) -> str:
     return f'…{message_id[-8:]}' if message_id else '?'
-
-
-class MetaError(Exception):
-    """Meta refused a WhatsApp call; the message keeps its answer."""
-
-
-# What a call to WhatsApp raises: Meta's refusal, or no answer at all.
-WHATSAPP_ERRORS = (MetaError, requests.RequestException)
-
-
-def raise_with_meta_error(_wa, response, _data):
-    """Error handler for WhatsAppAPI that keeps Meta's answer instead of only the status code."""
-    raise MetaError(f"Meta answered {response.status_code}: {response.text[:META_ERROR_BODY_MAX_CHARS]}")
 
 
 def log_outcome(kind: str, sender: str, message_id: str, outcome: str, started: float, detail: str = ''):  # noqa: PLR0913

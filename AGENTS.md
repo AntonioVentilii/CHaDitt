@@ -16,13 +16,13 @@ Things that are not obvious from the code:
 - **A merge to `main` is a production deploy.** Heroku deploys `main` once CI is green. There is no
   staging app.
 - **State lives in memory, in one process.** Languages and transcriptions are dicts on
-  `MessageProcessor` ([`message_processor.py:131`](./message_processor.py)); the
+  `MessageProcessor` ([`message_processor.py:117`](./message_processor.py)); the
   [`Procfile`](./Procfile) runs one gunicorn worker with threads so a button tap reaches the process
   that sent the transcription. Never raise the worker count; a restart forgets everything, and the
   buttons survive it by downloading the voice note again.
 - **The webhook is shared.** Meta can deliver messages for other numbers too: anything whose
   `metadata.phone_number_id` is not `MOBILE_ID` is ignored
-  ([`message_processor.py:225`](./message_processor.py)).
+  ([`message_processor.py:211`](./message_processor.py)).
 
 ## Commands
 
@@ -46,6 +46,7 @@ The last line regenerates the lock after a change to [`requirements.in`](./requi
 | [`configs.py`](./configs.py)              | WhatsApp settings read from the environment                         |
 | [`message_processor.py`](./message_processor.py) | Everything a webhook triggers: routing, replies, state, logs |
 | [`translations.py`](./translations.py)    | Every user-facing string in six languages, language detection by number |
+| [`whatsapp_errors.py`](./whatsapp_errors.py) | What a WhatsApp call raises, and the handler that keeps Meta's answer |
 | [`openai_wrapper/`](./openai_wrapper/)    | OpenAI calls: transcription, chat, language detection; models and prompts |
 | [`scripts/`](./scripts/)                  | Heroku testing-mode toggles and ngrok, run by hand from `scripts/`  |
 | [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) | The CI smoke test that gates the deploy              |
@@ -64,7 +65,7 @@ cite its rules by number and name ("rule 5, one value, one place"). This reposit
   price and retirement date in the comment.
 - **WhatsApp limits are named constants** at the top of
   [`message_processor.py`](./message_processor.py); never a bare 1024 or 20 elsewhere.
-- **One log line per outcome**, through `log_outcome` ([`message_processor.py:62`](./message_processor.py)):
+- **One log line per outcome**, through `log_outcome` ([`message_processor.py:48`](./message_processor.py)):
   senders masked to four digits, never the text of a message or a transcription.
 - **Side calls are best effort** (reactions, read receipts, the failure message): they log and never
   raise. The main answer raises, so Meta retries.

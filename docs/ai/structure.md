@@ -1,6 +1,6 @@
 # Structure
 
-A flat Flask app: four modules at the root and one package. Gunicorn loads `app:app`.
+A flat Flask app: five modules at the root and one package. Gunicorn loads `app:app`.
 
 ```
 app.py                 Flask app and routes; nothing else
@@ -8,6 +8,7 @@ configs.py             WhatsApp settings from the environment (GRAPH_API_TOKEN, 
 message_processor.py   MessageProcessor: webhook routing, WhatsApp replies, in-memory state, log lines,
                        and the pure helpers they use (split_text, parse_reply_id, ...)
 translations.py        user-facing strings per language, language labels, calling code to language
+whatsapp_errors.py     what a WhatsApp call raises (MetaError, WHATSAPP_ERRORS) and the wrapper's error handler
 openai_wrapper/
   models.py            the OpenAI model names and settings
   prompts.py           long prompts (transcription hint, language detection)
@@ -22,6 +23,7 @@ scripts/               shell scripts for Heroku testing mode and ngrok, run from
 ```
 app.py ─▶ message_processor.py ─▶ configs.py
                                ├─▶ translations.py
+                               ├─▶ whatsapp_errors.py
                                └─▶ openai_wrapper.{audio,chat,language} ─▶ openai_wrapper.{models,prompts}
 ```
 

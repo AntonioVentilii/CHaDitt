@@ -42,6 +42,7 @@ A step-by-step series of examples that tell you how to get a development environ
       WEBHOOK_VERIFY_TOKEN=your_webhook_verify_token
       MOBILE_ID=your_whatsapp_mobile_id
       OPENAI_API_KEY=your_openai_api_key
+      APP_SECRET=your_meta_app_secret
       ```
     - Replace them with your actual data.
     - Save the `.env` file.

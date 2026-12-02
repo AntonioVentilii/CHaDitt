@@ -1,8 +1,9 @@
 # Testing
 
-There is no unit test suite yet. Adding one (pytest, a `tests/` folder, a dev requirements file) is
-a new dependency and a new folder: ask Antonio first. The pure helpers are the natural first
-targets: `split_text`, `parse_reply_id`, `action_from_typed_choice`, `language_for_wa_id`,
+Unit tests live in [`tests/`](../../tests/), written with the standard library's `unittest` (no
+new dependency), and CI runs them: `python -m unittest discover -s tests -t . -v`. The first ones
+cover the webhook signature check and the `/test/webhook` gate. The pure helpers are the natural
+next targets: `split_text`, `parse_reply_id`, `action_from_typed_choice`, `language_for_wa_id`,
 `get_localized_message`.
 
 ## The CI smoke test
@@ -29,7 +30,9 @@ request says what was checked.
   (as PR #12 did for language detection and a correction).
 - **The webhook flow:** run `flask run`, expose it with `scripts/start_ngrok.sh`, then turn on testing
   mode with `scripts/turn_on_testing.sh` (asks for the ngrok URL; production then forwards every
-  webhook to `/test/webhook` here). Only senders in `DEBUG_CHAT_IDS` are answered, with replies
+  webhook to `/test/webhook` here, with Meta's signature). The local `.env` needs the same
+  `APP_SECRET` as production and `TEST_WEBHOOK_ENABLED=true`, or the route answers 404 or 401.
+  Only senders in `DEBUG_CHAT_IDS` are answered, with replies
   prefixed `*DEBUG*`. Always run `scripts/turn_off_testing.sh` afterwards: testing mode left on in
   production forwards to a dead URL. Both scripts write to the production app, so ask first.
 - **After a merge:** `heroku ps -a axtwo-chaditt` shows `web.1: up`, `GET /` answers 200

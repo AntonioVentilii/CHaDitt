@@ -68,8 +68,11 @@ cite its rules by number and name ("rule 5, one value, one place"). This reposit
   senders masked to four digits, never the text of a message or a transcription.
 - **Side calls are best effort** (reactions, read receipts, the failure message): they log and never
   raise. The main answer raises, so Meta retries.
-- **A change to the webhook flow is checked against a real voice note** before merging, since there
-  is no test suite yet ([`docs/ai/testing.md`](./docs/ai/testing.md)).
+- **A change to the webhook flow is checked against a real voice note** before merging: the unit
+  tests cover only the signature check so far ([`docs/ai/testing.md`](./docs/ai/testing.md)).
+- **Every webhook POST is signed.** `/webhook` answers 401 unless `X-Hub-Signature-256` matches
+  `APP_SECRET` (the "C'Ha Ditt?!" Meta app's secret); `/test/webhook` exists only with
+  `TEST_WEBHOOK_ENABLED=true`, never on Heroku.
 
 ## Before you change something, read
 

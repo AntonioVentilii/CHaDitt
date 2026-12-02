@@ -28,6 +28,9 @@ jobs:
           OPENAI_API_KEY: dummy
         run: python -c "import app"
 
+      - name: Run the tests
+        run: python -m unittest discover -s tests -t . -v
+
       - name: Convert a WhatsApp voice note to mp3
         run: |
           ffmpeg -loglevel error -f lavfi -i sine=frequency=440:duration=2 -c:a libopus voice.ogg

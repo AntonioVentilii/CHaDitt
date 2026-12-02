@@ -68,8 +68,8 @@ The OpenAI models are set in `openai_wrapper/models.py`.
 
 ## License
 
-This project is not open source - see the [LICENSE.md](LICENSE.md) file for details.
-The source code is available forviewing and reference only.
+This project is not open source: see the [LICENSE](LICENSE) file for details.
+The source code is available for viewing and reference only.
 Unauthorized copying, modification, distribution, or use of this software is strictly
 prohibited.
 For any inquiries regarding permissible use, please contact me.

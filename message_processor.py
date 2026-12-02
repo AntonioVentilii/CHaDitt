@@ -8,6 +8,7 @@ from configs import GRAPH_API_TOKEN, MOBILE_ID
 from openai_wrapper.audio import speech_to_text
 from openai_wrapper.chat import correct_text, summarize_text, translate_text
 from openai_wrapper.language import get_intended_language_iso
+from stages import StageError, stage
 from translations import (DEFAULT_LANGUAGE, LANGUAGE_LABELS, check_supported_language, get_localized_message,
                           language_for_wa_id)
 
@@ -249,12 +250,20 @@ class MessageProcessor:
         else:
             print(f"[{message_type}] {masked(recipient_id)} {short_id(message_id)} unsupported")
             language = self.get_user_language(wa_id)
-            reply = get_localized_message(language, 'unsupported_content', message_type=message_type)
-            self.send_text(recipient_id, self.prefixed(reply), message_id)
+            self.reply_with(recipient_id, message_id, language, 'unsupported_content', message_type=message_type)
         return {'success': True}
 
     def prefixed(self, text: str) -> str:
         return f'{self.reply_prefix}{text}'
+
+    def reply_with(self, to: str, reply_to: str, language: str, key: str, **kwargs):
+        """Replies with the message `key` of translations.py, in the sender's language."""
+        self.send_text(to, self.prefixed(get_localized_message(language, key, **kwargs)), reply_to)
+
+    def answer_context_not_found(self, kind: str, message: dict, language: str, started: float):
+        """The transcription a reply points to is gone, and so is the voice note: ask for it again."""
+        log_outcome(kind, message['from'], message['id'], 'context not found', started)
+        self.reply_with(message['from'], message['id'], language, 'context_not_found')
 
     def process_audio(self, message: dict, wa_id: str):
         recipient_id = message['from']
@@ -264,19 +273,17 @@ class MessageProcessor:
         log_outcome('audio', recipient_id, message_id, 'received', started)
         self.send_reaction(recipient_id, message_id, PROCESSING_REACTION)
         media_id = message['audio']['id']
-        progress = []
         try:
-            transcription = self.transcribe(media_id, progress)
+            transcription = self.transcribe(media_id)
             if not transcription:
                 log_outcome('audio', recipient_id, message_id, 'empty transcription', started)
                 self.send_reaction(recipient_id, message_id, FAILED_REACTION)
                 return
-            progress.append('reply')
-            answer_ids = self.send_transcription(recipient_id, self.prefixed(transcription), message_id,
-                                                 language, media_id)
-        except Exception as e:
-            stage = progress[-1] if progress else 'download'
-            log_outcome('audio', recipient_id, message_id, f'failed at {stage}', started, describe(e))
+            with stage('reply'):
+                answer_ids = self.send_transcription(recipient_id, self.prefixed(transcription), message_id,
+                                                     language, media_id)
+        except StageError as e:
+            log_outcome('audio', recipient_id, message_id, str(e), started, describe(e.__cause__))
             self.send_reaction(recipient_id, message_id, FAILED_REACTION)
             raise
         for answer_id in answer_ids:
@@ -285,15 +292,14 @@ class MessageProcessor:
         log_outcome('audio', recipient_id, message_id, 'ok', started,
                     f'{len(transcription)} chars, reply {short_id(answer_ids[-1])}')
 
-    def transcribe(self, media_id: str, progress: list = None) -> str:
-        """Downloads a voice note from WhatsApp and transcribes it; `progress` gets the stage being worked on."""
-        progress = [] if progress is None else progress
-        progress.append('download')
-        media_file = self.wa.get_media(media_id)
-        progress.append('convert')
-        media_file_mp3 = convert_audio_to_mp3(media_file)
-        progress.append('transcribe')
-        return speech_to_text(media_file_mp3).strip()
+    def transcribe(self, media_id: str) -> str:
+        """Downloads a voice note from WhatsApp and transcribes it; a failure raises a StageError naming the stage."""
+        with stage('download'):
+            media_file = self.wa.get_media(media_id)
+        with stage('convert'):
+            media_file_mp3 = convert_audio_to_mp3(media_file)
+        with stage('transcribe'):
+            return speech_to_text(media_file_mp3).strip()
 
     def transcribe_again(self, message: dict, wa_id: str, media_id: str, context_id: str) -> str:
         """The transcription of a voice note whose transcription a restart wiped from memory, '' if WhatsApp
@@ -301,13 +307,11 @@ class MessageProcessor:
         recipient_id = message['from']
         message_id = message['id']
         started = time.monotonic()
-        progress = []
         try:
-            transcription = self.transcribe(media_id, progress)
-        except Exception as e:
-            stage = progress[-1] if progress else 'download'
-            log_outcome('retranscribe', recipient_id, message_id, f'failed at {stage}', started, describe(e))
-            if stage == 'download':
+            transcription = self.transcribe(media_id)
+        except StageError as e:
+            log_outcome('retranscribe', recipient_id, message_id, str(e), started, describe(e.__cause__))
+            if e.stage == 'download':
                 return ''
             raise
         log_outcome('retranscribe', recipient_id, message_id, 'ok', started, f'{len(transcription)} chars')
@@ -327,9 +331,7 @@ class MessageProcessor:
         context_id = message.get('context', {}).get('id')
         transcription, transcription_message_id = self.get_user_transcription(wa_id, context_id)
         if not transcription and not (media_id and context_id):
-            log_outcome(action, recipient_id, message_id, 'context not found', started)
-            reply = get_localized_message(language, 'context_not_found')
-            self.send_text(recipient_id, self.prefixed(reply), message_id)
+            self.answer_context_not_found(action, message, language, started)
             return
         if action == 'translate' and target is None:
             # The menu needs no transcription: its rows carry the media id, picking one finds it again if needed.
@@ -346,10 +348,8 @@ class MessageProcessor:
                 transcription = self.transcribe_again(message, wa_id, media_id, context_id)
                 transcription_message_id = context_id
             if not transcription:
-                log_outcome(label, recipient_id, message_id, 'context not found', started)
                 self.send_reaction(recipient_id, message_id, FAILED_REACTION)
-                reply = get_localized_message(language, 'context_not_found')
-                self.send_text(recipient_id, self.prefixed(reply), message_id)
+                self.answer_context_not_found(label, message, language, started)
                 return
             result = run_action(action, transcription, target or language)
             title = f"*{get_localized_message(language, f'{action}_header')}*"
@@ -376,8 +376,7 @@ class MessageProcessor:
             if action:
                 self.process_action(message, wa_id, action)
                 return
-            reply = get_localized_message(language, 'choice_not_recognized')
-            self.send_text(recipient_id, self.prefixed(reply), message_id)
+            self.reply_with(recipient_id, message_id, language, 'choice_not_recognized')
             return
         try:
             iso_code = get_intended_language_iso(incoming_msg)

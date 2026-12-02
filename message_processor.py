@@ -1,5 +1,7 @@
 import time
 
+import requests
+from openai import OpenAIError
 from whatsapp_wrapper import WhatsAppAPI
 from whatsapp_wrapper.audio_utilities import convert_audio_to_mp3
 from whatsapp_wrapper.message_object import MessageObject
@@ -44,9 +46,17 @@ def short_id(message_id: str) -> str:
     return f'…{message_id[-8:]}' if message_id else '?'
 
 
+class MetaError(Exception):
+    """Meta refused a WhatsApp call; the message keeps its answer."""
+
+
+# What a call to WhatsApp raises: Meta's refusal, or no answer at all.
+WHATSAPP_ERRORS = (MetaError, requests.RequestException)
+
+
 def raise_with_meta_error(_wa, response, _data):
     """Error handler for WhatsAppAPI that keeps Meta's answer instead of only the status code."""
-    raise Exception(f"Meta answered {response.status_code}: {response.text[:META_ERROR_BODY_MAX_CHARS]}")
+    raise MetaError(f"Meta answered {response.status_code}: {response.text[:META_ERROR_BODY_MAX_CHARS]}")
 
 
 def log_outcome(kind: str, sender: str, message_id: str, outcome: str, started: float, detail: str = ''):  # noqa: PLR0913
@@ -139,13 +149,13 @@ class MessageProcessor:
     def send_reaction(self, recipient_id: str, message_id: str, emoji: str):
         try:
             self.wa.send_reaction(recipient_id, message_id, emoji, save_to_db=False)
-        except Exception as e:
+        except WHATSAPP_ERRORS as e:
             print(f"Failed to send reaction {emoji} to message {message_id}: {e}")
 
     def mark_as_read(self, message_id: str):
         try:
             self.wa.mark_as_read(message_id)
-        except Exception as e:
+        except WHATSAPP_ERRORS as e:
             print(f"Failed to mark message {message_id} as read: {e}")
 
     def send_text(self, to: str, text: str, reply_to: str) -> list[str]:
@@ -269,6 +279,7 @@ class MessageProcessor:
             progress.append('reply')
             answer_ids = self.send_transcription(recipient_id, self.debug_prefix(transcription, debug), message_id,
                                                  language, media_id)
+        # Every failure, whatever raised it: whatsapp-wrapper raises a bare Exception on a failed download.
         except Exception as e:
             stage = progress[-1] if progress else 'download'
             log_outcome('audio', recipient_id, message_id, f'failed at {stage}', started, describe(e))
@@ -299,6 +310,7 @@ class MessageProcessor:
         progress = []
         try:
             transcription = self.transcribe(media_id, progress)
+        # A failed download raises a bare Exception in whatsapp-wrapper, so nothing narrower catches it.
         except Exception as e:
             stage = progress[-1] if progress else 'download'
             log_outcome('retranscribe', recipient_id, message_id, f'failed at {stage}', started, describe(e))
@@ -351,6 +363,7 @@ class MessageProcessor:
             if target:
                 title = f'{title} ({LANGUAGE_LABELS[target]})'
             self.send_text(recipient_id, self.debug_prefix(f'{title}\n\n{result}', debug), transcription_message_id)
+        # The button's boundary: whatever failed (download, ffmpeg, OpenAI, WhatsApp), the user hears about it.
         except Exception as e:
             log_outcome(label, recipient_id, message_id, 'failed', started, describe(e))
             self.send_reaction(recipient_id, message_id, FAILED_REACTION)
@@ -376,7 +389,7 @@ class MessageProcessor:
             return
         try:
             iso_code = get_intended_language_iso(incoming_msg)
-        except Exception as e:
+        except OpenAIError as e:
             log_outcome('text', recipient_id, message_id, 'failed at language', started, describe(e))
             self.send_failure(recipient_id, message_id, language)
             return
@@ -389,5 +402,5 @@ class MessageProcessor:
     def send_failure(self, recipient_id: str, message_id: str, language: str):
         try:
             self.send_text(recipient_id, get_localized_message(language, 'action_failed'), message_id)
-        except Exception as e:
+        except WHATSAPP_ERRORS as e:
             print(f"Failed to tell {masked(recipient_id)} that something went wrong: {e}")

@@ -6,7 +6,7 @@ end are in the code but must not be copied.
 ## Handling a webhook
 
 - One entry point, `MessageProcessor.process_webhook_post_request`
-  ([`message_processor.py:68`](../../message_processor.py)). `read_webhook`
+  ([`message_processor.py:65`](../../message_processor.py)). `read_webhook`
   ([`webhook.py:8`](../../webhook.py)) reads every entry, change and message of the POST and drops
   the changes for other phone numbers; delivery statuses are logged.
 - Each message goes through `process_message`: banned senders, the ones outside `only_senders` (the
@@ -14,13 +14,14 @@ end are in the code but must not be copied.
   a message it got no 200 for in time, and Heroku's router gives up after 30 s while the thread goes
   on: a message already handled is skipped, and one another thread is still handling makes the route
   answer 503 (`StillHandling`), so Meta tries again later and a failure of that thread is not lost.
-  A sender over `MESSAGES_PER_HOUR` is told once (`too_many_messages`) and then gets nothing for the
-  rest of the hour (`within_rate_limit`). Then the message is marked read and `dispatch` hands it, by
+  A sender (their canonical `wa_id`) over `MESSAGES_PER_HOUR` is told once (`too_many_messages`) and
+  then gets nothing for the rest of the hour (`within_rate_limit`); a message Meta sends again is counted
+  once, and a warning that failed to go out is sent again on the retry. Then the message is marked read and `dispatch` hands it, by
   `message['type']`, to one `process_*` method.
 - Each `process_*` method reads `recipient_id`, `message_id` and the sender's language at its top,
   starts a timer, and ends in one outcome log line. Example: `process_audio`
-  ([`message_processor.py:145`](../../message_processor.py)). One exception, in `process_text`
-  ([`message_processor.py:264`](../../message_processor.py)): a typed reply that names an action
+  ([`message_processor.py:158`](../../message_processor.py)). One exception, in `process_text`
+  ([`message_processor.py:255`](../../message_processor.py)): a typed reply that names an action
   leaves its outcome to `process_action`.
 - The route always answers `{'success': True}` when the handler returns. An exception becomes a 500,
   which makes Meta retry: raise only when a retry could help (the transcription), not for side calls.
@@ -32,7 +33,7 @@ end are in the code but must not be copied.
 - Text goes through `send_text` ([`whatsapp_messages.py:62`](../../whatsapp_messages.py)), which
   splits at WhatsApp's 4096 characters and chains the pieces as replies. A reply that is one message
   of `translations.py` goes through `reply_with(to, reply_to, language, key)`
-  ([`message_processor.py:136`](../../message_processor.py)), which also adds the reply prefix.
+  ([`message_processor.py:134`](../../message_processor.py)), which also adds the reply prefix.
 - Interactive messages (buttons, list) go through `send_interactive`
   ([`whatsapp_messages.py:72`](../../whatsapp_messages.py)), which wraps an `interactive` dict in
   `MessageObject(...).base_data` and posts it with the wrapper's public `post_request`:
@@ -42,7 +43,7 @@ end are in the code but must not be copied.
 - A button id encodes what is needed to act without memory: `'<action>:<media id>'`, and for a menu
   row `'translate:<iso>:<media id>'`; `parse_reply_id`
   ([`actions.py:17`](../../actions.py)) reads both.
-- Every text reply goes through `prefixed` ([`message_processor.py:133`](../../message_processor.py)),
+- Every text reply goes through `prefixed` ([`message_processor.py:131`](../../message_processor.py)),
   which adds the processor's `reply_prefix`: empty in production, `*DEBUG*: ` on the test route.
 - The test route has its own `MessageProcessor`, built on first use by `test_message_processor`
   ([`app.py:33`](../../app.py)) with a reply prefix and `DEBUG_CHAT_IDS` as its only senders. A
@@ -52,24 +53,24 @@ end are in the code but must not be copied.
 
 Reactions on the user's message, never extra text: 👂 while transcribing, ⏳ while a button's action
 runs, ✅ when done, ❌ on failure (`*_REACTION` constants,
-[`message_processor.py:21`](../../message_processor.py)).
+[`message_processor.py:18`](../../message_processor.py)).
 
 ## State
 
-On `MessageProcessor` ([`message_processor.py:40`](../../message_processor.py)): a dict of languages,
+On `MessageProcessor` ([`message_processor.py:37`](../../message_processor.py)): a dict of languages,
 and two capped, thread-safe maps of `memory.py`, the transcriptions (`Recent`) and the handled message
 ids (`Once`), plus the `RateLimit` of `limits.py`, which keeps each sender's last hour of messages for
 the most recent senders. Languages and transcriptions are read and written only through
 `get_/set_user_language` and `get_/set_user_transcription`. Transcriptions are
 keyed by the id of every message a reply can point to (the transcription, the buttons, the menu).
 When a lookup misses, the voice note is downloaded and transcribed again (`transcribe_again`,
-[`message_processor.py:198`](../../message_processor.py)). No database, no files.
+[`message_processor.py:191`](../../message_processor.py)). No database, no files.
 
 ## Errors
 
 - Side calls are best effort: `send_reaction`, `mark_as_read`
   ([`whatsapp_messages.py:50`](../../whatsapp_messages.py)) and `send_failure`
-  ([`message_processor.py:291`](../../message_processor.py)) catch `WHATSAPP_ERRORS`, print and carry
+  ([`message_processor.py:282`](../../message_processor.py)) catch `WHATSAPP_ERRORS`, print and carry
   on. A bug (any other exception) still raises.
 - WhatsApp errors keep Meta's answer through `raise_with_meta_error`
   ([`whatsapp_errors.py:15`](../../whatsapp_errors.py)), which raises `MetaError`.

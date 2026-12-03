@@ -41,7 +41,8 @@ def check_voice_note_length(seconds: float):
 
 
 class RateLimit:
-    """At most `limit` messages per sender in any `window` seconds, safe across gunicorn's threads."""
+    """At most `limit` messages per sender in any `window` seconds, safe across gunicorn's threads. A message is
+    counted once, however often Meta sends it again; a sender over the limit is told once."""
 
     def __init__(self, limit: int = MESSAGES_PER_HOUR, window: float = HOUR_SECONDS, senders_kept: int = SENDERS_KEPT,
                  clock=time.monotonic):
@@ -49,23 +50,32 @@ class RateLimit:
         self.window = window
         self.senders_kept = senders_kept
         self.clock = clock
-        # sender -> [times of the messages let through within the window, whether the sender was told of the limit]
+        # sender -> [(time, message id) of the messages let through within the window, whether they were told]
         self.senders = OrderedDict()
         self.lock = threading.Lock()
 
-    def check(self, sender: str) -> str:
-        """'allowed', and counted; else 'limited' the first time since the last allowed one, then 'still limited'."""
+    def check(self, sender: str, message_id: str) -> str:
+        """'allowed' (and counted, once per message id); else 'limited' until the sender is told, then
+        'still limited'."""
         now = self.clock()
         with self.lock:
-            times, told = self.senders.pop(sender, None) or [deque(), False]
-            while times and times[0] <= now - self.window:
-                times.popleft()
-            if len(times) < self.limit:
-                times.append(now)
+            counted, told = self.senders.pop(sender, None) or [deque(), False]
+            while counted and counted[0][0] <= now - self.window:
+                counted.popleft()
+            if any(counted_id == message_id for _, counted_id in counted):
+                state = 'allowed'
+            elif len(counted) < self.limit:
+                counted.append((now, message_id))
                 state, told = 'allowed', False
             else:
-                state, told = ('still limited' if told else 'limited'), True
-            self.senders[sender] = [times, told]
+                state = 'still limited' if told else 'limited'
+            self.senders[sender] = [counted, told]
             while len(self.senders) > self.senders_kept:
                 self.senders.popitem(last=False)
             return state
+
+    def told(self, sender: str):
+        """The sender got the 'too many messages' answer: the next messages over the limit get nothing."""
+        with self.lock:
+            if sender in self.senders:
+                self.senders[sender][1] = True

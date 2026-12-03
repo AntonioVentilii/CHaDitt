@@ -7,6 +7,7 @@ import requests
 from openai import OpenAIError
 
 import message_processor as mp
+import transcription
 from stages import StageError
 from whatsapp_errors import MetaError, raise_with_meta_error
 
@@ -58,9 +59,9 @@ class TranscribeTest(unittest.TestCase):
             processor = mp.MessageProcessor()
             processor.whatsapp = mock.Mock()
             processor.whatsapp.download_media.return_value = ogg
-            with mock.patch.object(mp, 'audio_seconds', return_value=5.0), \
-                    mock.patch.object(mp, 'convert_audio_to_mp3', return_value=mp3), \
-                    mock.patch.object(mp, 'speech_to_text', side_effect=OpenAIError('down')), \
+            with mock.patch.object(transcription, 'audio_seconds', return_value=5.0), \
+                    mock.patch.object(transcription, 'convert_audio_to_mp3', return_value=mp3), \
+                    mock.patch.object(transcription, 'speech_to_text', side_effect=OpenAIError('down')), \
                     self.assertRaises(StageError):
                 processor.transcribe('media1')
             self.assertEqual(os.listdir(folder), [])

@@ -127,8 +127,6 @@ localized_messages = {
 
 DEFAULT_LANGUAGE = 'it'
 
-AVAILABLE_LANGUAGES = list(localized_messages.keys())
-
 
 class Language(NamedTuple):
     name: str  # in English, as the model is told it in the translation prompt

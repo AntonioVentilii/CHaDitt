@@ -58,8 +58,8 @@ The last line regenerates the lock after a change to [`requirements.in`](./requi
 | [`text_format.py`](./text_format.py)      | WhatsApp's markup: bold, and a title over a body                    |
 | [`logs.py`](./logs.py)                    | The log lines: one per outcome, senders masked                      |
 | [`webhook.py`](./webhook.py)              | What a webhook POST carries for this bot's number                   |
-| [`memory.py`](./memory.py)                | `Recent` and `Once`: the capped, thread-safe memory of transcriptions and handled messages |
-| [`limits.py`](./limits.py)                | What one sender may cost: 30 messages an hour, voice notes up to 10 minutes |
+| [`memory.py`](./memory.py)                | `Recent` and `Once`: the capped, thread-safe memory of transcriptions, languages and handled messages |
+| [`limits.py`](./limits.py)                | What one sender may cost: `MESSAGES_PER_HOUR`, `VOICE_NOTE_MAX_MINUTES` |
 | [`transcription.py`](./transcription.py)  | A voice note to text, in stages: download, measure, convert, transcribe |
 | [`translations.py`](./translations.py)    | Every user-facing string in six languages, language detection by number |
 | [`stages.py`](./stages.py)                | A voice note's failure, named by the stage it happened in           |

@@ -34,7 +34,7 @@ end are in the code but must not be copied.
 
 - Every answer is a reply to a message (`reply_to`), so the chat shows what it answers.
 - Text goes through `send_text` ([`whatsapp_messages.py:74`](../../whatsapp_messages.py)), which
-  splits at WhatsApp's 4096 characters and chains the pieces as replies. A reply that is one message
+  splits at WhatsApp's `TEXT_BODY_MAX_CHARS` and chains the pieces as replies. A reply that is one message
   of `translations.py` goes through `reply_with(to, reply_to, language, key)`
   ([`message_processor.py:131`](../../message_processor.py)).
 - Interactive messages (buttons, list) go through `send_interactive`
@@ -52,7 +52,7 @@ end are in the code but must not be copied.
   split text and `send_interactive` to the body, so it comes before the transcription's header and on
   the buttons and the menu too. It is empty in production and `*DEBUG*: ` on the test route.
 - The test route has its own `MessageProcessor`, built on first use by `test_message_processor`
-  ([`app.py:33`](../../app.py)) with a reply prefix and `DEBUG_CHAT_IDS` as its only senders. A
+  ([`app.py:38`](../../app.py)) with a reply prefix and `DEBUG_CHAT_IDS` as its only senders. A
   difference between the two routes is a setting of the processor, never a flag passed down the calls.
 
 ## Progress feedback
@@ -78,13 +78,13 @@ other download failure is `action_failed`, since a second tap may work. No datab
 ## Errors
 
 - Side calls are best effort: `send_reaction`, `mark_as_read`
-  ([`whatsapp_messages.py:68`](../../whatsapp_messages.py)) and `send_failure`
+  ([`whatsapp_messages.py:62`](../../whatsapp_messages.py)) and `send_failure`
   ([`message_processor.py:259`](../../message_processor.py)) catch `WHATSAPP_ERRORS`, print and carry
   on. A bug (any other exception) still raises.
 - WhatsApp errors keep Meta's answer through `raise_with_meta_error`
   ([`whatsapp_errors.py:27`](../../whatsapp_errors.py)), which raises `MetaError`.
 - No WhatsApp call waits forever: `whatsapp-wrapper` (0.1.8 and later) gives up after its
-  `REQUEST_TIMEOUT_SECONDS` (30 s) without an answer and raises `requests.Timeout`, one of
+  `REQUEST_TIMEOUT_SECONDS` without an answer and raises `requests.Timeout`, one of
   `WHATSAPP_ERRORS`, so a stalled download frees its thread and Meta's retry handles the message.
 - Catch the narrowest type that can happen: `WHATSAPP_ERRORS` around a WhatsApp call, `OpenAIError`
   around an OpenAI one. A voice note's failure arrives as a `StageError`, whatever its
@@ -110,7 +110,8 @@ other download failure is `action_failed`, since a second tap may work. No datab
 `print`, one line per outcome, through `log_outcome`
 ([`logs.py:13`](../../logs.py)):
 `[kind] …1234 …abcdef12 outcome 1.2s detail`. The kind is `audio`, `text`, `retranscribe`, an action
-name or `status`. A `received` line with no outcome line after it means a hang. Senders go through
+name, `status`, or the message's type for a message filtered before its handler (`[reaction] … ignored`,
+`[image] … unsupported`). A `received` line with no outcome line after it means a hang. Senders go through
 `masked`, message ids through `short_id`; message text never reaches the logs. On Heroku the lines
 end up in `heroku logs` and the Papertrail add-on.
 

@@ -35,7 +35,8 @@ request says what was checked.
   (as PR #12 did for language detection and a correction).
 - **The webhook flow:** run `flask run`, expose it with `scripts/start_ngrok.sh`, then turn on testing
   mode with `scripts/turn_on_testing.sh` (asks for the ngrok URL; production then forwards every
-  webhook to `/test/webhook` here, with Meta's signature). The local `.env` needs the same
+  webhook for this bot's number to `/test/webhook` here, with Meta's signature; the other app's never
+  leave production). The local `.env` needs the same
   `APP_SECRET` as production and `TEST_WEBHOOK_ENABLED=true`, or the route answers 404 or 401.
   Only senders in `DEBUG_CHAT_IDS` are answered, with replies
   prefixed `*DEBUG*`. Always run `scripts/turn_off_testing.sh` afterwards: testing mode left on in

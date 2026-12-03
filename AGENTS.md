@@ -23,7 +23,9 @@ Things that are not obvious from the code:
 - **The webhook is shared.** Meta can deliver messages for other numbers too: anything whose
   `metadata.phone_number_id` is not `MOBILE_ID` is ignored
   ([`webhook.py:16`](./webhook.py)), and testing mode forwards to the developer's
-  machine only the POSTs addressed to `MOBILE_ID` (`addressed_only_to_this_bot` in `app.py`).
+  machine only the POSTs addressed to `MOBILE_ID` whose every message and status is about a sender in
+  `DEBUG_CHAT_IDS` (`only_about_debug_senders` in `app.py`): other users' messages never leave
+  production. The webhook refuses bodies over `WEBHOOK_MAX_BYTES` with 413, unread.
 
 ## Commands
 

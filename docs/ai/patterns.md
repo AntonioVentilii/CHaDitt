@@ -61,15 +61,16 @@ On `MessageProcessor` ([`message_processor.py:40`](../../message_processor.py)):
 and two capped, thread-safe maps of `memory.py`, the transcriptions (`Recent`) and the handled message
 ids (`Once`). Languages and transcriptions are read and written only through
 `get_/set_user_language` and `get_/set_user_transcription`. Transcriptions are
-keyed by the id of every message a reply can point to (the transcription, the buttons, the menu).
+keyed by the id of every message a reply can point to (the transcription, the buttons, the menu), and
+by the voice note's own id as soon as it is transcribed, so Meta's retry of a failed reply reuses it.
 When a lookup misses, the voice note is downloaded and transcribed again (`transcribe_again`,
-[`message_processor.py:176`](../../message_processor.py)). No database, no files.
+[`message_processor.py:181`](../../message_processor.py)). No database, no files.
 
 ## Errors
 
 - Side calls are best effort: `send_reaction`, `mark_as_read`
   ([`whatsapp_messages.py:60`](../../whatsapp_messages.py)) and `send_failure`
-  ([`message_processor.py:279`](../../message_processor.py)) catch `WHATSAPP_ERRORS`, print and carry
+  ([`message_processor.py:284`](../../message_processor.py)) catch `WHATSAPP_ERRORS`, print and carry
   on. A bug (any other exception) still raises.
 - WhatsApp errors keep Meta's answer through `raise_with_meta_error`
   ([`whatsapp_errors.py:15`](../../whatsapp_errors.py)), which raises `MetaError`.

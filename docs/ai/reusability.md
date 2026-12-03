@@ -85,15 +85,15 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `process_message(message, wa_id)`       | 77   | Handles one message once: filters, the retry guard, then `dispatch`; False while another thread still handles it |
 | `StillHandling`                         | 35   | Raised when a message of the POST is still running elsewhere: the route answers 503 |
 | `dispatch(message, wa_id)`              | 105   | Hands a message, by type, to its `process_*` method             |
-| `transcribe(media_id)`                  | 159  | Download, convert to mp3, transcribe; a failure names its stage |
-| `transcribe_again(...)`                 | 176  | A wiped transcription from the voice note again; '' when WhatsApp no longer has it |
-| `process_typed_choice(message, wa_id)`  | 249  | A typed 1, 2 or 3 in reply to a transcription, as its action |
-| `process_language_request(message, wa_id)` | 260 | Sets the sender's language to the one a text asks for |
-| `send_translation_menu(...)`            | 193  | Asks which language to translate into, keeping the transcription |
+| `transcribe(media_id)`                  | 164  | Download, convert to mp3, transcribe; a failure names its stage |
+| `transcribe_again(...)`                 | 181  | A wiped transcription from the voice note again; '' when WhatsApp no longer has it |
+| `process_typed_choice(message, wa_id)`  | 254  | A typed 1, 2 or 3 in reply to a transcription, as its action |
+| `process_language_request(message, wa_id)` | 265 | Sets the sender's language to the one a text asks for |
+| `send_translation_menu(...)`            | 198  | Asks which language to translate into, keeping the transcription |
 | `prefixed(text)`                        | 120   | A text reply with the processor's `reply_prefix` (the test route's) |
 | `reply_with(to, reply_to, language, key)` | 123   | Replies with one message of `translations.py`, prefixed |
 | `answer_context_not_found(...)`         | 127   | Logs and answers a reply whose transcription and voice note are gone |
-| `send_failure(...)`                     | 279  | Best-effort "something went wrong" in the sender's language |
+| `send_failure(...)`                     | 284  | Best-effort "something went wrong" in the sender's language |
 
 ## Constants
 

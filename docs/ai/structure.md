@@ -30,7 +30,8 @@ app.py ─┬─▶ configs.py
 - `openai_wrapper/` knows nothing about WhatsApp or `translations.py`: it takes text and plain
   language names and returns text. Keep it that way, so it can be reused or tested alone.
 - `app.py` only wires HTTP to `MessageProcessor`; message logic never goes in a route.
-  Its webhook and testing-mode settings come from `configs.py` too.
+  Its webhook and testing-mode settings, and the test route's `DEBUG_CHAT_IDS`, come from `configs.py`
+  too.
 - WhatsApp calls go through the `whatsapp-wrapper` package (`self.wa` on `MessageProcessor`), never
   through `requests` directly.
 

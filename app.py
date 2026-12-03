@@ -1,11 +1,13 @@
+import functools
 import hashlib
 import hmac
+import threading
 
 import requests
 from flask import Flask, abort, jsonify, request
 
-from configs import APP_SECRET, IS_TESTING, LOCAL_DEV_URL, TEST_WEBHOOK_ENABLED, WEBHOOK_VERIFY_TOKEN
-from message_processor import MessageProcessor
+from configs import APP_SECRET, DEBUG_CHAT_IDS, IS_TESTING, LOCAL_DEV_URL, TEST_WEBHOOK_ENABLED, WEBHOOK_VERIFY_TOKEN
+from message_processor import DEBUG_REPLY_PREFIX, MessageProcessor
 
 app = Flask(__name__)
 
@@ -15,6 +17,23 @@ SIGNATURE_PREFIX = 'sha256='
 LOCAL_DEV_TIMEOUT_SECONDS = 5
 
 message_processor = MessageProcessor()
+
+
+# functools.cache alone can build twice when two first test webhooks arrive together (gunicorn runs threads), and
+# the second processor would not know the first one's transcriptions: the lock makes the first call build it alone.
+TEST_PROCESSOR_LOCK = threading.Lock()
+
+
+@functools.cache
+def build_test_message_processor() -> MessageProcessor:
+    return MessageProcessor(reply_prefix=DEBUG_REPLY_PREFIX, only_senders=DEBUG_CHAT_IDS)
+
+
+def test_message_processor() -> MessageProcessor:
+    """The test route's processor: it answers only DEBUG_CHAT_IDS and marks its replies. Built on the first test
+    webhook, so production never builds it; it keeps its own memory, apart from production's."""
+    with TEST_PROCESSOR_LOCK:
+        return build_test_message_processor()
 
 
 def forward_to_local_dev(req):
@@ -76,7 +95,7 @@ def test():
         abort(404)
     require_valid_signature(request)
     data = request.json
-    result = message_processor.process_webhook_post_request(data, debug=True)
+    result = test_message_processor().process_webhook_post_request(data)
     return jsonify(result)
 
 

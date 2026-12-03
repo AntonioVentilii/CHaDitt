@@ -49,9 +49,6 @@ class WhatsApp:
     def prefixed(self, text: str) -> str:
         return f'{self.reply_prefix}{text}'
 
-    def is_banned(self, sender: str) -> bool:
-        return sender in self.wa.banned_users
-
     def download_media(self, media_id: str) -> str:
         """Downloads a voice note or other media to a local file and returns its path; MediaGone when WhatsApp no
         longer has it, any other failure as it came."""

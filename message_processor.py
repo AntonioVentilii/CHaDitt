@@ -26,6 +26,8 @@ DEBUG_REPLY_PREFIX = '*DEBUG*: '
 # How many transcriptions (by the id of a message that shows them) and handled message ids the process remembers.
 TRANSCRIPTIONS_KEPT = 5000
 HANDLED_MESSAGES_KEPT = 5000
+# How many senders' chosen languages the process remembers; a forgotten one falls back to their number's.
+LANGUAGES_KEPT = 5000
 # Nothing to answer: a reaction to one of the bot's messages, a notice that a number changed.
 IGNORED_TYPES = ('reaction', 'system')
 
@@ -44,13 +46,13 @@ class MessageProcessor:
         # Kept in this process's memory: the Procfile runs a single gunicorn worker (with threads) so that a button
         # tap reaches the process that sent the transcription. A restart or a deploy still forgets them, and only the
         # most recent are kept; a button on a forgotten transcription has the voice note transcribed again.
-        self.user_to_language = {}
+        self.user_to_language = Recent(LANGUAGES_KEPT)
         self.transcriptions = Recent(TRANSCRIPTIONS_KEPT)
         self.handled_messages = Once(HANDLED_MESSAGES_KEPT)
         self.rate_limit = RateLimit()
 
     def set_user_language(self, user_id: str, language: str):
-        self.user_to_language[user_id] = language
+        self.user_to_language.set(user_id, language)
 
     def get_user_language(self, user_id: str) -> str:
         return self.user_to_language.get(user_id) or language_for_wa_id(user_id)
@@ -80,9 +82,6 @@ class MessageProcessor:
         sender = message['from']
         if self.only_senders is not None and sender not in self.only_senders:
             print(f"User {masked(sender)} is not among the senders this processor answers. Ignoring message.")
-            return True
-        if self.whatsapp.is_banned(sender):
-            print(f"User {masked(sender)} is banned. Ignoring message.")
             return True
         if message['type'] in IGNORED_TYPES:
             log_outcome(message['type'], message, 'ignored', time.monotonic())
@@ -126,7 +125,7 @@ class MessageProcessor:
         else:
             log_outcome(message_type, message, 'unsupported', time.monotonic())
             language = self.get_user_language(wa_id)
-            self.reply_with(message['from'], message['id'], language, 'unsupported_content', message_type=message_type)
+            self.reply_with(message['from'], message['id'], language, 'unsupported_content')
 
     def reply_with(self, to: str, reply_to: str, language: str, key: str, **kwargs):
         """Replies with the message `key` of translations.py, in the sender's language."""

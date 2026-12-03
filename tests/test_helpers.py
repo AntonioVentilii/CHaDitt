@@ -4,7 +4,7 @@ from unittest import mock
 import actions
 from actions import (ACTIONS, FALLBACK_TRANSLATION_LANGUAGE, TRANSLATE, action_from_typed_choice, action_title,
                      build_reply_id, needs_target, parse_reply_id, run_action, translation_languages)
-from configs import env_flag
+from configs import env_flag, required
 from logs import masked, short_id
 from translations import DEFAULT_LANGUAGE, LANGUAGES, get_localized_message, language_for_wa_id
 from text_format import bold, titled
@@ -126,6 +126,16 @@ class LanguageForWaIdTest(unittest.TestCase):
     def test_shared_or_unknown_code_gets_the_default(self):
         self.assertEqual(language_for_wa_id('41791234567'), DEFAULT_LANGUAGE)
         self.assertEqual(language_for_wa_id('81312345678'), DEFAULT_LANGUAGE)
+
+
+class RequiredTest(unittest.TestCase):
+    def test_a_missing_variable_stops_the_app(self):
+        with mock.patch.dict('os.environ', {}, clear=True), self.assertRaises(RuntimeError):
+            required('GRAPH_API_TOKEN')
+
+    def test_a_set_variable_is_read(self):
+        with mock.patch.dict('os.environ', {'GRAPH_API_TOKEN': 'token'}):
+            self.assertEqual(required('GRAPH_API_TOKEN'), 'token')
 
 
 class LogMaskingTest(unittest.TestCase):

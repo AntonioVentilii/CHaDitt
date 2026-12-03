@@ -5,6 +5,10 @@ on:
   push:
     branches: [main]
 
+# Both jobs only read the repository: the token GitHub gives them gets nothing more.
+permissions:
+  contents: read
+
 jobs:
   smoke-test:
     runs-on: ubuntu-latest

@@ -12,9 +12,17 @@ def env_flag(name: str) -> bool:
     return os.getenv(name, 'false').lower() in TRUE_VALUES
 
 
+def required(name: str) -> str:
+    """A variable the bot cannot work without: missing, the app refuses to start rather than ignore every message."""
+    value = os.getenv(name)
+    if not value:
+        raise RuntimeError(f'{name} is not set')
+    return value
+
+
 # WhatsApp
-GRAPH_API_TOKEN = os.getenv('GRAPH_API_TOKEN')
-MOBILE_ID = os.getenv('MOBILE_ID')
+GRAPH_API_TOKEN = required('GRAPH_API_TOKEN')
+MOBILE_ID = required('MOBILE_ID')
 DEBUG_CHAT_IDS = os.getenv('DEBUG_CHAT_IDS', '').split(',')
 
 # The webhook: Meta's verification token, and the app secret Meta signs every POST with.

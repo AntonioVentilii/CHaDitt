@@ -6,7 +6,7 @@
    that already says it; reuse it if so.
 2. Add the key to **every** language block, in the same position. A key missing from one language
    makes `get_localized_message` raise `ValueError` for every sender in that language.
-3. Placeholders use `str.format` names (`{language}`, `{message_type}`); pass them as keyword
+3. Placeholders use `str.format` names (`{language}`); pass them as keyword
    arguments to `get_localized_message`.
 4. A button or list title must fit WhatsApp's limits (20 characters for a button, 24 for a list row):
    count every language.

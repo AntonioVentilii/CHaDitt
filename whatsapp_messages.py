@@ -40,9 +40,6 @@ class WhatsApp:
     def __init__(self):
         self.wa = WhatsAppAPI(mobile_id=MOBILE_ID, api_token=GRAPH_API_TOKEN, error_handler=raise_with_meta_error)
 
-    def is_banned(self, sender: str) -> bool:
-        return sender in self.wa.banned_users
-
     def download_media(self, media_id: str) -> str:
         """Downloads a voice note or other media to a local file and returns its path."""
         return self.wa.get_media(media_id)

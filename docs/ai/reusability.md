@@ -29,14 +29,13 @@ Everything shared that already exists. Search here before writing a helper, a co
 | --------------------------------------- | ---- | --------------------------------------------------------------- |
 | `split_text(text, limit)`               | 21   | Cuts a text into WhatsApp-sized pieces at a line break or a space |
 | `WhatsApp`                              | 37   | The bot's number: `self.whatsapp` on `MessageProcessor` |
-| `is_banned(sender)`                     | 43   | Whether the wrapper's ban list has the sender |
-| `download_media(media_id)`              | 46   | A voice note to a local file |
-| `send_reaction`, `mark_as_read`         | 50   | Best-effort side calls |
-| `send_text(to, text, reply_to)`         | 62   | Text reply, split and chained when long; returns the ids |
-| `send_interactive(to, reply_to, interactive)` | 72   | An interactive message (buttons or list); returns its id |
-| `send_buttons(...)`                     | 81   | Body with one reply button per action |
-| `send_language_menu(...)`               | 93   | List of languages to translate into |
-| `send_transcription(...)`               | 108  | Transcription with buttons, split when longer than a button body |
+| `download_media(media_id)`              | 43   | A voice note to a local file |
+| `send_reaction`, `mark_as_read`         | 47   | Best-effort side calls |
+| `send_text(to, text, reply_to)`         | 59   | Text reply, split and chained when long; returns the ids |
+| `send_interactive(to, reply_to, interactive)` | 69   | An interactive message (buttons or list); returns its id |
+| `send_buttons(...)`                     | 78   | Body with one reply button per action |
+| `send_language_menu(...)`               | 90   | List of languages to translate into |
+| `send_transcription(...)`               | 105  | Transcription with buttons, split when longer than a button body |
 
 ## Reading a webhook (`webhook.py`)
 
@@ -71,17 +70,17 @@ Everything shared that already exists. Search here before writing a helper, a co
 
 | Method                                  | Line | What it does                                                    |
 | --------------------------------------- | ---- | --------------------------------------------------------------- |
-| `get_/set_user_language`                | 53   | A sender's language, defaulting to the one of their number |
-| `get_/set_user_transcription`           | 59   | A transcription by the id of a message that shows it |
-| `process_message(message, wa_id)`       | 76   | Handles one message once: filters, the retry guard, then `dispatch`; False while another thread still handles it |
-| `StillHandling`                         | 34   | Raised when a message of the POST is still running elsewhere: the route answers 503 |
-| `dispatch(message, wa_id)`              | 104   | Hands a message, by type, to its `process_*` method             |
+| `get_/set_user_language`                | 55   | A sender's language, defaulting to the one of their number |
+| `get_/set_user_transcription`           | 61   | A transcription by the id of a message that shows it |
+| `process_message(message, wa_id)`       | 78   | Handles one message once: filters, the retry guard, then `dispatch`; False while another thread still handles it |
+| `StillHandling`                         | 36   | Raised when a message of the POST is still running elsewhere: the route answers 503 |
+| `dispatch(message, wa_id)`              | 103   | Hands a message, by type, to its `process_*` method             |
 | `transcribe(media_id)`                  | 158  | Download, convert to mp3, transcribe; a failure names its stage |
-| `send_translation_menu(...)`            | 192  | Asks which language to translate into, keeping the transcription |
-| `prefixed(text)`                        | 119   | A text reply with the processor's `reply_prefix` (the test route's) |
-| `reply_with(to, reply_to, language, key)` | 122   | Replies with one message of `translations.py`, prefixed |
-| `answer_context_not_found(...)`         | 126   | Logs and answers a reply whose transcription and voice note are gone |
-| `send_failure(...)`                     | 268  | Best-effort "something went wrong" in the sender's language |
+| `send_translation_menu(...)`            | 191  | Asks which language to translate into, keeping the transcription |
+| `prefixed(text)`                        | 118   | A text reply with the processor's `reply_prefix` (the test route's) |
+| `reply_with(to, reply_to, language, key)` | 121   | Replies with one message of `translations.py`, prefixed |
+| `answer_context_not_found(...)`         | 125   | Logs and answers a reply whose transcription and voice note are gone |
+| `send_failure(...)`                     | 267  | Best-effort "something went wrong" in the sender's language |
 
 ## Constants
 
@@ -92,20 +91,21 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `META_ERROR_BODY_MAX_CHARS`                  | `whatsapp_errors.py:4`                 | How much of Meta's error to keep          |
 | `FALLBACK_TRANSLATION_LANGUAGE`              | `actions.py:6`                         | Target when the text is already in the default language |
 | `MESSAGES_ENDPOINT`                          | `whatsapp_messages.py:18`              | Graph API endpoint outgoing messages are posted to |
-| `TRANSCRIPTIONS_KEPT`, `HANDLED_MESSAGES_KEPT` | `message_processor.py:28`            | How much the process remembers           |
-| `IGNORED_TYPES`                              | `message_processor.py:31`              | Message types that get no answer          |
+| `TRANSCRIPTIONS_KEPT`, `HANDLED_MESSAGES_KEPT`, `LANGUAGES_KEPT` | `message_processor.py:28` | How much the process remembers |
+| `IGNORED_TYPES`                              | `message_processor.py:33`              | Message types that get no answer          |
 | `DEBUG_REPLY_PREFIX`                         | `message_processor.py:26`              | Starts every reply on the test route      |
 | `ACTIONS`                                    | `actions.py:14`                        | The reply buttons, in order               |
-| `DEFAULT_LANGUAGE`                           | `translations.py:128`                  | `it`                                      |
-| `LANGUAGES`                                  | `translations.py:137`                  | Every supported language, in menu order: its English `name` (for prompts) and its `label` (how it names itself, with a flag) |
-| `COUNTRY_CALLING_CODE_LANGUAGES`             | `translations.py:151`                  | Calling code to language                  |
+| `DEFAULT_LANGUAGE`                           | `translations.py:122`                  | `it`                                      |
+| `LANGUAGES`                                  | `translations.py:131`                  | Every supported language, in menu order: its English `name` (for prompts) and its `label` (how it names itself, with a flag) |
+| `COUNTRY_CALLING_CODE_LANGUAGES`             | `translations.py:145`                  | Calling code to language                  |
 | `TRANSCRIPTION_MODEL`, `CHAT_MODEL`, `CHAT_REASONING_EFFORT` | `openai_wrapper/models.py:6` | OpenAI settings                  |
 | `ISO_CODE_LENGTH`                            | `openai_wrapper/language.py:4`         | Length of an ISO 639-1 code               |
 | `OPENAI_TIMEOUT_SECONDS`, `OPENAI_MAX_RETRIES` | `openai_wrapper/client.py:6`         | How long an OpenAI call may take, and its retries |
-| `GRAPH_API_TOKEN`, `MOBILE_ID`, `DEBUG_CHAT_IDS` | `configs.py:16`                     | WhatsApp settings                         |
-| `WEBHOOK_VERIFY_TOKEN`, `APP_SECRET`         | `configs.py:21`                        | Webhook verification and signature check  |
-| `IS_TESTING`, `LOCAL_DEV_URL`, `TEST_WEBHOOK_ENABLED` | `configs.py:26`               | Testing mode                              |
+| `GRAPH_API_TOKEN`, `MOBILE_ID`, `DEBUG_CHAT_IDS` | `configs.py:24`                     | WhatsApp settings                         |
+| `WEBHOOK_VERIFY_TOKEN`, `APP_SECRET`         | `configs.py:29`                        | Webhook verification and signature check  |
+| `IS_TESTING`, `LOCAL_DEV_URL`, `TEST_WEBHOOK_ENABLED` | `configs.py:34`               | Testing mode                              |
 | `env_flag(name)`                             | `configs.py:11`                        | A true/false environment variable         |
+| `required(name)`                             | `configs.py:15`                        | A variable the app cannot start without (`GRAPH_API_TOKEN`, `MOBILE_ID`) |
 
 ## Strings and languages (`translations.py`)
 
@@ -133,7 +133,7 @@ Everything shared that already exists. Search here before writing a helper, a co
 
 ## From `whatsapp-wrapper`
 
-`WhatsAppAPI` (send text, reaction, mark as read, get media, `banned_users`, and `post_request` for
+`WhatsAppAPI` (send text, reaction, mark as read, get media, and `post_request` for
 the interactive messages it has no method for), `MessageObject` (the base of every outgoing message) and `audio_utilities.convert_audio_to_mp3` (ffmpeg). The
 package is Antonio's (AntonioVentilii/whatsapp-wrapper): a missing WhatsApp feature is added there
 and released, not reimplemented here.

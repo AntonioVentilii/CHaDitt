@@ -112,6 +112,7 @@ class WebhookSignatureTest(WebhookTestCase):
         self.process.assert_called_once()
 
 
+class WebhookAnswerTest(WebhookTestCase):
     def test_a_message_still_being_handled_is_answered_503(self):
         self.process.side_effect = app.StillHandling(['wamid.1'])
         response = self.post('/webhook', {'X-Hub-Signature-256': signature(BODY)})

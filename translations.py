@@ -2,8 +2,7 @@ from typing import NamedTuple
 
 localized_messages = {
     "en": {
-        "unsupported_content": "Sorry, my only purpose is to process audio messages. "
-                               "I can't process {message_type} yet.",
+        "unsupported_content": "Sorry, I can only process voice messages.",
         "changed_language": "Your language has been changed to \'{language}\'.",
         "language_not_supported": "Sorry, I can't process messages in \'{language}\' yet.",
         "header": "TRANSCRIPTION",
@@ -22,8 +21,7 @@ localized_messages = {
         "action_failed": "Sorry, something went wrong. Please try again in a moment.",
     },
     "it": {
-        "unsupported_content": "Mi dispiace, il mio unico scopo è elaborare messaggi audio. "
-                               "Non posso ancora elaborare {message_type}.",
+        "unsupported_content": "Mi dispiace, posso elaborare solo messaggi vocali.",
         "changed_language": "La tua lingua è stata cambiata in \'{language}\'.",
         "language_not_supported": "Mi dispiace, non posso ancora elaborare messaggi in \'{language}\'.",
         "header": "TRASCRIZIONE",
@@ -42,8 +40,7 @@ localized_messages = {
         "action_failed": "Mi dispiace, qualcosa è andato storto. Riprova tra poco.",
     },
     "es": {
-        "unsupported_content": "Lo siento, mi único propósito es procesar mensajes de audio. "
-                               "No puedo procesar {message_type} aún.",
+        "unsupported_content": "Lo siento, solo puedo procesar mensajes de voz.",
         "changed_language": "Tu idioma ha sido cambiado a \'{language}\'.",
         "language_not_supported": "Lo siento, no puedo procesar mensajes en \'{language}\' aún.",
         "header": "TRANSCRIPCIÓN",
@@ -62,8 +59,7 @@ localized_messages = {
         "action_failed": "Lo siento, algo salió mal. Inténtalo de nuevo en un momento.",
     },
     "pt": {
-        "unsupported_content": "Desculpe, meu único propósito é processar mensagens de áudio. "
-                               "Não consigo processar {message_type} ainda.",
+        "unsupported_content": "Desculpe, só consigo processar mensagens de voz.",
         "changed_language": "Seu idioma foi alterado para \'{language}\'.",
         "language_not_supported": "Desculpe, ainda não consigo processar mensagens em \'{language}\'.",
         "header": "TRANSCRIÇÃO",
@@ -82,8 +78,7 @@ localized_messages = {
         "action_failed": "Desculpe, algo deu errado. Tente de novo daqui a pouco.",
     },
     "fr": {
-        "unsupported_content": "Désolé, mon seul but est de traiter les messages audio. "
-                               "Je ne peux pas traiter {message_type} encore.",
+        "unsupported_content": "Désolé, je ne peux traiter que les messages vocaux.",
         "changed_language": "Votre langue a été changée en \'{language}\'.",
         "language_not_supported": "Désolé, je ne peux pas encore traiter les messages en \'{language}\'.",
         "header": "TRANSCRIPTION",
@@ -102,8 +97,7 @@ localized_messages = {
         "action_failed": "Désolé, quelque chose s'est mal passé. Réessayez dans un instant.",
     },
     "de": {
-        "unsupported_content": "Entschuldigung, mein einziger Zweck ist es, Sprachnachrichten zu verarbeiten. "
-                               "Ich kann {message_type} noch nicht verarbeiten.",
+        "unsupported_content": "Entschuldigung, ich kann nur Sprachnachrichten verarbeiten.",
         "changed_language": "Ihre Sprache wurde auf \'{language}\' geändert.",
         "language_not_supported": "Entschuldigung, ich kann Nachrichten in \'{language}\' noch nicht verarbeiten.",
         "header": "TRANSKRIPTION",

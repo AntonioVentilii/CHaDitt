@@ -137,7 +137,12 @@ class MessageProcessor:
         self.whatsapp.send_reaction(recipient_id, message_id, PROCESSING_REACTION)
         media_id = message['audio']['id']
         try:
-            transcription = self.transcribe(media_id)
+            # Kept under the voice note's own id as soon as it exists: Meta's retry of a failed reply reuses it
+            # instead of paying for the transcription again.
+            transcription, _ = self.get_user_transcription(wa_id, message_id)
+            if not transcription:
+                transcription = self.transcribe(media_id)
+                self.set_user_transcription(wa_id, message_id, transcription, message_id)
             if not transcription:
                 log_outcome('audio', message, 'empty transcription', started)
                 self.whatsapp.send_reaction(recipient_id, message_id, FAILED_REACTION)

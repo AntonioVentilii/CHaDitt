@@ -40,7 +40,7 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `send_interactive(to, reply_to, interactive)` | 91   | An interactive message (buttons or list); returns its id |
 | `send_buttons(...)`                     | 100   | Body with one reply button per action |
 | `send_language_menu(...)`               | 112   | List of languages to translate into |
-| `send_transcription(...)`               | 128  | Transcription with buttons, split when longer than a button body |
+| `send_transcription(...)`               | 128  | Transcription with buttons, split when longer than a button body; returns the ids and whether all went out |
 
 ## Reading a webhook (`webhook.py`)
 
@@ -115,14 +115,14 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `within_rate_limit(message, wa_id)`     | 104  | Whether the sender is within the hour's limit; tells them once when not |
 | `StillHandling`                         | 33   | Raised when a message of the POST is still running elsewhere: the route answers 503 |
 | `dispatch(message, wa_id)`              | 119   | Hands a message, by type, to its `process_*` method             |
-| `transcribe(media_id)`                  | 197  | `transcribe_voice_note` with the processor's `WhatsApp` |
+| `transcribe(media_id)`                  | 198  | `transcribe_voice_note` with the processor's `WhatsApp` |
 | `answer_too_long(...)`                  | 143  | Logs, reacts ❌ and answers `voice_note_too_long` |
 | `answer_action_failed(...)`             | 149  | A button's failure: `answer_too_long` for a voice note too long, else `action_failed` |
-| `send_translation_menu(...)`            | 218  | Asks which language to translate into, keeping the transcription |
+| `send_translation_menu(...)`            | 219  | Asks which language to translate into, keeping the transcription |
 | `reply_with(to, reply_to, language, key)` | 134   | Replies with one message of `translations.py` |
 | `answer_context_not_found(...)`         | 138   | Logs and answers a reply whose transcription and voice note are gone |
-| `send_failure(...)`                     | 265  | Best-effort "something went wrong" in the sender's language |
-| `transcribe_again(...)`                 | 200  | A wiped transcription from the voice note again; '' when WhatsApp no longer has it |
+| `send_failure(...)`                     | 269  | Best-effort "something went wrong" in the sender's language |
+| `transcribe_again(...)`                 | 201  | A wiped transcription from the voice note again; '' when WhatsApp no longer has it |
 
 ## Constants
 

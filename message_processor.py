@@ -1,6 +1,6 @@
 import time
 
-from actions import action_title, needs_target, parse_reply_id, run_action
+from actions import ACTIONS, action_title, needs_target, parse_reply_id, run_action
 from configs import MOBILE_ID
 from limits import ALLOWED, LIMITED, VOICE_NOTE_MAX_MINUTES, RateLimit, VoiceNoteTooLong
 from logs import describe, log_outcome, log_statuses, masked, short_id
@@ -176,8 +176,8 @@ class MessageProcessor(TextHandlers):
                 return
             self.set_user_transcription(wa_id, message_id, transcription, message_id)
             with stage(REPLY):
-                answer_ids = self.whatsapp.send_transcription(recipient_id, transcription,
-                                                              message_id, language, media_id)
+                answer_ids, whole = self.whatsapp.send_transcription(recipient_id, transcription,
+                                                                     message_id, language, media_id)
         except VoiceNoteTooLong as e:
             self.answer_too_long('audio', message, language, started, e)
             return
@@ -190,8 +190,9 @@ class MessageProcessor(TextHandlers):
             raise
         for answer_id in answer_ids:
             self.set_user_transcription(wa_id, answer_id, transcription, answer_ids[0])
-        self.whatsapp.send_reaction(recipient_id, message_id, DONE_REACTION)
-        log_outcome('audio', message, 'ok', started,
+        # A reply cut short is not raised (a retry would send it again from the start), but it is not ✅ either.
+        self.whatsapp.send_reaction(recipient_id, message_id, DONE_REACTION if whole else FAILED_REACTION)
+        log_outcome('audio', message, 'ok' if whole else 'sent in part', started,
                     f'{len(transcription)} chars, reply {short_id(answer_ids[-1])}')
 
     def transcribe(self, media_id: str) -> str:
@@ -233,6 +234,9 @@ class MessageProcessor(TextHandlers):
         message_id = message['id']
         language = self.get_user_language(wa_id)
         started = time.monotonic()
+        if action not in ACTIONS:  # an id the bot never sent: stop before downloading or paying for anything
+            log_outcome(action, message, 'unknown action', started)
+            return
         context_id = message_context_id(message)
         transcription, transcription_message_id = self.get_user_transcription(wa_id, context_id)
         if not transcription and not (media_id and context_id):

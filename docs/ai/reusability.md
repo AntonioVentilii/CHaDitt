@@ -134,7 +134,7 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `ACTIONS`                                    | `actions.py:23`                        | The reply buttons, in order               |
 | `REPLY_ID_SEPARATOR`                         | `actions.py:24`                        | Between the parts of a button or row id   |
 | `TRANSLATE`                                  | `actions.py:16`                        | The action that asks for a language first |
-| `REPLY_BUTTONS_MAX`, `LIST_ROWS_MAX`         | `whatsapp_messages.py:19`              | WhatsApp's most reply buttons and list rows (tested against `ACTIONS` and `LANGUAGES`) |
+| `REPLY_BUTTONS_MAX`, `LIST_ROWS_MAX`         | `whatsapp_messages.py:19`              | The most reply buttons and list rows WhatsApp allows on a message (tested against `ACTIONS` and `LANGUAGES`) |
 | `CLAIMED`, `RUNNING`, `FINISHED`             | `memory.py:27`                         | What `Once.claim` answers                 |
 | `LANGUAGE_ANSWER_MAX_TOKENS`                 | `openai_wrapper/language.py:6`         | Room for the language code in the answer  |
 | `WEBHOOK_MAX_BYTES`                          | `app.py:15`                            | The largest webhook body read; a larger one gets 413 |

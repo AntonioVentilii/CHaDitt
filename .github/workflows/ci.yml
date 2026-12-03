@@ -31,9 +31,10 @@ jobs:
       - name: Run the tests
         run: python -m unittest discover -s tests -t . -v
 
-      - name: Convert a WhatsApp voice note to mp3
+      - name: Measure a WhatsApp voice note and convert it to mp3
         run: |
           ffmpeg -loglevel error -f lavfi -i sine=frequency=440:duration=2 -c:a libopus voice.ogg
+          python -c "from limits import audio_seconds; s = audio_seconds('voice.ogg'); print(s); assert 1.5 < s < 2.5"
           python -c "from whatsapp_wrapper.audio_utilities import convert_audio_to_mp3; print(convert_audio_to_mp3('voice.ogg'))"
           test -s voice.mp3
 

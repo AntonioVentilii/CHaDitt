@@ -7,6 +7,7 @@ import requests
 from openai import OpenAIError
 
 import message_processor as mp
+import text_handlers
 import transcription
 from stages import StageError
 from whatsapp_errors import MetaError, raise_with_meta_error
@@ -44,7 +45,7 @@ class LanguageDetectionFailureTest(unittest.TestCase):
     def test_openai_failure_tells_the_sender(self):
         processor = mp.MessageProcessor()
         message = {'from': '39123', 'id': 'wamid.1', 'text': {'body': 'english please'}}
-        with mock.patch.object(mp, 'get_intended_language_iso', side_effect=OpenAIError('down')), \
+        with mock.patch.object(text_handlers, 'get_intended_language_iso', side_effect=OpenAIError('down')), \
                 mock.patch.object(processor, 'send_failure') as send_failure:
             processor.process_text(message, '39123')
         send_failure.assert_called_once_with('39123', 'wamid.1', 'it')

@@ -16,7 +16,7 @@ Things that are not obvious from the code:
 - **A merge to `main` is a production deploy.** Heroku deploys `main` once CI is green. There is no
   staging app.
 - **State lives in memory, in one process.** Languages, transcriptions and the ids of handled messages
-  live on `MessageProcessor`, each capped to the most recent (`memory.py`) ([`message_processor.py:40`](./message_processor.py)); the
+  live on `MessageProcessor`, each capped to the most recent (`memory.py`) ([`message_processor.py:38`](./message_processor.py)); the
   [`Procfile`](./Procfile) runs one gunicorn worker with threads so a button tap reaches the process
   that sent the transcription. Never raise the worker count; a restart forgets everything, and the
   buttons survive it by downloading the voice note again.
@@ -51,7 +51,8 @@ The last line regenerates the lock after a change to [`requirements.in`](./requi
 | ----------------------------------------- | ------------------------------------------------------------------- |
 | [`app.py`](./app.py)                      | Flask routes: verification, webhook, test webhook, local forwarding |
 | [`configs.py`](./configs.py)              | Every environment variable, read once                               |
-| [`message_processor.py`](./message_processor.py) | What a webhook triggers: routing, the `process_*` handlers, state |
+| [`message_processor.py`](./message_processor.py) | What a webhook triggers: routing, voice notes, buttons, state |
+| [`text_handlers.py`](./text_handlers.py)  | What a text triggers: a typed choice of action, a language request (mixed into `MessageProcessor`) |
 | [`whatsapp_messages.py`](./whatsapp_messages.py) | Everything the bot sends to WhatsApp, and WhatsApp's limits |
 | [`actions.py`](./actions.py)              | The three actions, their button and menu ids, and what runs them    |
 | [`text_format.py`](./text_format.py)      | WhatsApp's markup: bold, and a title over a body                    |

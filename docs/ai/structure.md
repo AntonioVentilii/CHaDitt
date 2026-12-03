@@ -1,13 +1,14 @@
 # Structure
 
-A flat Flask app: fourteen modules at the root and one package. Gunicorn loads `app:app`.
+A flat Flask app: fifteen modules at the root and one package. Gunicorn loads `app:app`.
 
 ```
 app.py                 Flask app and routes, the signature check, testing mode's forwarding, the test route's
                        processor
 configs.py             every environment variable but OPENAI_API_KEY, read once (WhatsApp, webhook, testing
                        mode); the OpenAI client reads OPENAI_API_KEY itself
-message_processor.py   MessageProcessor: webhook routing, the process_* handlers, in-memory state
+message_processor.py   MessageProcessor: webhook routing, voice notes, buttons, in-memory state
+text_handlers.py       TextHandlers, mixed into MessageProcessor: a typed choice of action, a language request
 whatsapp_messages.py   WhatsApp: everything the bot sends (text, reactions, buttons, the language menu),
                        its limits, and split_text
 actions.py             ACTIONS and their OpenAI calls (ACTION_FUNCTIONS), the button and menu ids (build_reply_id,
@@ -39,6 +40,7 @@ app.py ─┬─▶ configs.py
                                   │                           logs.py, text_format.py, whatsapp_errors.py
                                   ├─▶ actions.py ─▶ translations.py, text_format.py, openai_wrapper.chat
                                   ├─▶ text_format.py
+                                  ├─▶ text_handlers.py ─▶ actions.py, logs.py, translations.py, openai_wrapper.language
                                   ├─▶ logs.py, memory.py, webhook.py, limits.py
                                   ├─▶ transcription.py ─▶ limits.py, stages.py, openai_wrapper.audio
                                   ├─▶ stages.py
@@ -64,10 +66,11 @@ app.py ─┬─▶ configs.py
 | a call to OpenAI, or a prompt                      | `openai_wrapper/` (short prompts inline in `chat.py`, long ones in `prompts.py`) |
 | a model name or model setting                      | `openai_wrapper/models.py`                                     |
 | an environment variable                            | `configs.py`, and `.env.template`                              |
-| a new kind of incoming message, or a new button    | `MessageProcessor` in `message_processor.py` (see `workflows/`) |
+| a new kind of incoming message, or a new button    | `MessageProcessor` in `message_processor.py` (see `workflows/`); what a text triggers, `TextHandlers` in `text_handlers.py` |
 | a new message the bot sends, or a WhatsApp limit   | `WhatsApp` in `whatsapp_messages.py`                           |
 | a pure helper on button ids or actions             | `actions.py`; on log lines, `logs.py`                          |
 | an HTTP route                                      | `app.py`                                                       |
 
 Every Python file stays under 300 lines (the quality gate fails over it): when one gets close, split
-it by purpose the way `message_processor.py` was split, in its own pull request.
+it by purpose the way `message_processor.py` was split, in its own pull request. A part of
+`MessageProcessor` that needs its state goes in a mixin of its own module, as `TextHandlers` did.

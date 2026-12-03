@@ -206,7 +206,7 @@ class MessageProcessor:
                                        media_id)
         return text_ids + [buttons_id]
 
-    def process_webhook_post_request(self, data, mark_message_as_read: bool = True, debug: bool = False) -> dict:  # noqa: PLR0915, FBT001, FBT002
+    def process_webhook_post_request(self, data, debug: bool = False) -> dict:  # noqa: PLR0915, FBT001, FBT002
         wa = self.wa
         entry = data['entry'][0]
         changes = entry['changes']
@@ -229,8 +229,7 @@ class MessageProcessor:
             print(f"User {masked(recipient_id)} is banned. Ignoring message.")
             return {'success': True}
         message_id = message['id']
-        if mark_message_as_read:
-            self.mark_as_read(message_id)
+        self.mark_as_read(message_id)
 
         if message_type == 'audio':
             self.process_audio(message, wa_id, debug)

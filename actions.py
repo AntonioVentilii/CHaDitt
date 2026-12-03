@@ -1,5 +1,5 @@
 from openai_wrapper.chat import correct_text, summarize_text, translate_text
-from translations import DEFAULT_LANGUAGE, LANGUAGES, language_name
+from translations import DEFAULT_LANGUAGE, LANGUAGES, get_localized_message, language_name
 
 # A text already in the language asked for is translated into the default language instead, or into this one when
 # the default language is the one asked for.
@@ -29,7 +29,7 @@ def translation_languages(language: str) -> tuple[str, str]:
     return language_name(language), language_name(fallback)
 
 
-def run_action(action: str, text: str, target: str = None) -> str:
+def run_action(action: str, text: str, target: str | None = None) -> str:
     if action == 'correct':
         return correct_text(text)
     if action == 'summarize':
@@ -37,6 +37,12 @@ def run_action(action: str, text: str, target: str = None) -> str:
     if action == 'translate':
         return translate_text(text, *translation_languages(target))
     raise ValueError(f"Unknown action '{action}'")
+
+
+def action_title(action: str, target: str | None, language: str) -> str:
+    """The bold first line of an action's answer, naming the language a translation went into."""
+    title = f"*{get_localized_message(language, f'{action}_header')}*"
+    return f'{title} ({LANGUAGES[target].label})' if target else title
 
 
 def action_from_typed_choice(text: str) -> str | None:

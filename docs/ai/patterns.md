@@ -12,7 +12,7 @@ end are in the code but must not be copied.
 - Each `process_*` method reads `recipient_id`, `message_id` and the sender's language at its top,
   starts a timer, and ends in one outcome log line. Example: `process_audio`
   ([`message_processor.py:102`](../../message_processor.py)). One exception, in `process_text`
-  ([`message_processor.py:209`](../../message_processor.py)): a typed reply that names an action
+  ([`message_processor.py:211`](../../message_processor.py)): a typed reply that names an action
   leaves its outcome to `process_action`.
 - The route always answers `{'success': True}` when the handler returns. An exception becomes a 500,
   which makes Meta retry: raise only when a retry could help (the transcription), not for side calls.
@@ -66,7 +66,7 @@ When a lookup misses, the voice note is downloaded and transcribed again (`trans
   `whatsapp-wrapper` raises a bare `Exception` and the user must hear of any failure, and it says so
   in a comment.
 - A failure in a button's action reacts ❌ and tells the user with `action_failed`, then returns.
-- Errors are described for logs with `describe(e)` ([`logs.py:24`](../../logs.py)).
+- Errors are described for logs with `describe(e)` ([`logs.py:25`](../../logs.py)).
 - Handling a voice note runs in stages (download, convert, transcribe, reply), each inside
   `with stage(name):` ([`stages.py:13`](../../stages.py)), which turns any
   failure into a `StageError` naming the stage; the outcome line is `failed at <stage>`.
@@ -90,5 +90,5 @@ end up in `heroku logs` and the Papertrail add-on.
 
 ## Anti-patterns in the code (do not copy)
 
-- Every `# noqa` in the code marks a function over a quality-gate limit: a baseline to shrink, not a
-  precedent ([`pr-and-ci.md`](./pr-and-ci.md#the-quality-gate)).
+- None known. The quality gate ([`pr-and-ci.md`](./pr-and-ci.md#the-quality-gate)) keeps the
+  limits; add here what it cannot catch.

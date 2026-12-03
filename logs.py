@@ -10,9 +10,10 @@ def short_id(message_id: str) -> str:
     return f'…{message_id[-8:]}' if message_id else '?'
 
 
-def log_outcome(kind: str, sender: str, message_id: str, outcome: str, started: float, detail: str = ''):  # noqa: PLR0913
+def log_outcome(kind: str, message: dict, outcome: str, started: float, detail: str = ''):
+    """The one line that says how handling an incoming message ended: its kind, sender, id, outcome and time."""
     elapsed = time.monotonic() - started
-    print(f"[{kind}] {masked(sender)} {short_id(message_id)} {outcome} {elapsed:.1f}s {detail}".rstrip())
+    print(f"[{kind}] {masked(message['from'])} {short_id(message['id'])} {outcome} {elapsed:.1f}s {detail}".rstrip())
 
 
 def log_statuses(statuses: list):

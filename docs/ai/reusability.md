@@ -9,9 +9,9 @@ Everything shared that already exists. Search here before writing a helper, a co
 | ---------------------------- | ---- | ---------------------------------------------------------------------------- |
 | `masked(sender)`             | 4    | Last four digits of a WhatsApp id, for logs |
 | `short_id(message_id)`       | 9    | Last eight characters of a message id, for logs |
-| `log_outcome(kind, ...)`     | 13   | The one log line per outcome, with elapsed time |
-| `log_statuses(statuses)`     | 18   | One log line per delivery status, with Meta's error codes |
-| `describe(e)`                | 24   | `Type: message` of an exception, for logs |
+| `log_outcome(kind, message, ...)` | 13   | The one log line per outcome, with elapsed time |
+| `log_statuses(statuses)`     | 19   | One log line per delivery status, with Meta's error codes |
+| `describe(e)`                | 25   | `Type: message` of an exception, for logs |
 
 ## Actions (`actions.py`)
 
@@ -20,7 +20,8 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `parse_reply_id(reply_id)`   | 17   | `(action, target language, media id)` of a button or menu row id |
 | `translation_languages(iso)` | 26   | Language name to translate into, and the fallback when already in it |
 | `run_action(action, text, target)` | 32   | Dispatches an action name to its OpenAI function |
-| `action_from_typed_choice(text)` | 42   | `1`, `2`, `3` typed in reply to a transcription, as an action |
+| `action_title(action, target, language)` | 42 | The bold first line of an action's answer, with a translation's language |
+| `action_from_typed_choice(text)` | 48   | `1`, `2`, `3` typed in reply to a transcription, as an action |
 
 ## Sending to WhatsApp (`whatsapp_messages.py`)
 
@@ -59,10 +60,11 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `get_/set_user_language`                | 37   | A sender's language, defaulting to the one of their number |
 | `get_/set_user_transcription`           | 43   | A transcription by the id of a message that shows it |
 | `transcribe(media_id)`                  | 129  | Download, convert to mp3, transcribe; a failure names its stage |
+| `send_translation_menu(...)`            | 155  | Asks which language to translate into, keeping the transcription |
 | `prefixed(text)`                        | 90   | A text reply with the processor's `reply_prefix` (the test route's) |
 | `reply_with(to, reply_to, language, key)` | 93   | Replies with one message of `translations.py`, prefixed |
 | `answer_context_not_found(...)`         | 97   | Logs and answers a reply whose transcription and voice note are gone |
-| `send_failure(...)`                     | 229  | Best-effort "something went wrong" in the sender's language |
+| `send_failure(...)`                     | 231  | Best-effort "something went wrong" in the sender's language |
 
 ## Constants
 

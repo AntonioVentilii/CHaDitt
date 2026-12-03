@@ -59,5 +59,5 @@ app.py ─┬─▶ configs.py
 | a pure helper on button ids or actions             | `actions.py`; on log lines, `logs.py`                          |
 | an HTTP route                                      | `app.py`                                                       |
 
-Keep every Python file under 300 lines: when one gets close, split it by purpose the way
-`message_processor.py` was split, in its own pull request.
+Every Python file stays under 300 lines (the quality gate fails over it): when one gets close, split
+it by purpose the way `message_processor.py` was split, in its own pull request.

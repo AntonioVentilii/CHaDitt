@@ -56,17 +56,13 @@ jobs:
         run: npx --yes jscpd@5.4.2 .
 
       - name: Keep files short
-        # 300 lines for a Python file. message_processor.py is capped at its size today until it is split.
+        # At most 300 lines for every Python file.
         run: |
           status=0
           for f in $(git ls-files '*.py'); do
-            case "$f" in
-              message_processor.py) limit=400 ;;
-              *) limit=300 ;;
-            esac
             lines=$(wc -l < "$f")
-            if [ "$lines" -gt "$limit" ]; then
-              echo "$f has $lines lines, over its limit of $limit"
+            if [ "$lines" -gt 300 ]; then
+              echo "$f has $lines lines, over the limit of 300"
               status=1
             fi
           done

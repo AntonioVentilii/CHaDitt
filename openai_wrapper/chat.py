@@ -2,7 +2,7 @@ from openai_wrapper.client import client
 from openai_wrapper.models import CHAT_MODEL, CHAT_REASONING_EFFORT
 
 
-def simple_query(prompt: str, text: str, max_completion_tokens: int = None) -> str:
+def simple_query(prompt: str, text: str, max_completion_tokens: int | None = None) -> str:
     messages = [
         {"role": "system", "content": prompt},
         {"role": "user", "content": text},

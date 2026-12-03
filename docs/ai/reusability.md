@@ -75,12 +75,12 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `process_message(message, wa_id)`       | 78   | Handles one message once: filters, the retry guard, then `dispatch`; False while another thread still handles it |
 | `StillHandling`                         | 36   | Raised when a message of the POST is still running elsewhere: the route answers 503 |
 | `dispatch(message, wa_id)`              | 103   | Hands a message, by type, to its `process_*` method             |
-| `transcribe(media_id)`                  | 158  | Download, convert to mp3, transcribe; a failure names its stage |
-| `send_translation_menu(...)`            | 191  | Asks which language to translate into, keeping the transcription |
+| `transcribe(media_id)`                  | 162  | Download, convert to mp3, transcribe; a failure names its stage |
+| `send_translation_menu(...)`            | 196  | Asks which language to translate into, keeping the transcription |
 | `prefixed(text)`                        | 118   | A text reply with the processor's `reply_prefix` (the test route's) |
 | `reply_with(to, reply_to, language, key)` | 121   | Replies with one message of `translations.py`, prefixed |
 | `answer_context_not_found(...)`         | 125   | Logs and answers a reply whose transcription and voice note are gone |
-| `send_failure(...)`                     | 267  | Best-effort "something went wrong" in the sender's language |
+| `send_failure(...)`                     | 272  | Best-effort "something went wrong" in the sender's language |
 
 ## Constants
 

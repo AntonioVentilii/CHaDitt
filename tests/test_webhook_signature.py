@@ -9,9 +9,20 @@ from unittest import mock
 import app
 
 SECRET = 'test-secret'
-BODY = json.dumps({'entry': [{'changes': [{'value': {'metadata': {'phone_number_id': app.MOBILE_ID}}}]}]}).encode()
+DEBUG_SENDER = '39999'
+
+
+def body(*changes) -> bytes:
+    return json.dumps({'entry': [{'changes': [{'value': value} for value in changes]}]}).encode()
+
+
+def change(phone_number_id: str = app.MOBILE_ID, sender: str = DEBUG_SENDER) -> dict:
+    return {'metadata': {'phone_number_id': phone_number_id}, 'messages': [{'from': sender, 'id': 'wamid.1'}]}
+
+
+BODY = body(change())
 # A POST of the other app that shares the webhook.
-OTHER_BODY = json.dumps({'entry': [{'changes': [{'value': {'metadata': {'phone_number_id': 'other'}}}]}]}).encode()
+OTHER_BODY = body(change('other'))
 
 
 def signature(body: bytes, secret: str = SECRET) -> str:
@@ -24,6 +35,7 @@ class WebhookTestCase(unittest.TestCase):
         patches = [
             mock.patch.object(app, 'APP_SECRET', SECRET),
             mock.patch.object(app, 'IS_TESTING', False),
+            mock.patch.object(app, 'DEBUG_CHAT_IDS', [DEBUG_SENDER]),
             mock.patch.object(app.message_processor, 'process_webhook_post_request',
                               return_value={'success': True}),
         ]
@@ -103,6 +115,31 @@ class WebhookSignatureTest(WebhookTestCase):
             response = self.post('/webhook', {'X-Hub-Signature-256': signature(OTHER_BODY)}, OTHER_BODY)
         self.assertEqual(response.status_code, 200)
         post.assert_not_called()
+
+    def test_a_post_mixing_the_other_apps_change_is_not_forwarded(self):
+        mixed = body(change(), change('other'))
+        self.assert_not_forwarded(mixed)
+
+    def test_another_users_message_is_not_forwarded(self):
+        self.assert_not_forwarded(body(change(sender='39123')))
+
+    def test_a_status_for_another_user_is_not_forwarded(self):
+        statuses = body({'metadata': {'phone_number_id': app.MOBILE_ID},
+                         'statuses': [{'id': 'wamid.1', 'status': 'read', 'recipient_id': '39123'}]})
+        self.assert_not_forwarded(statuses)
+
+    def assert_not_forwarded(self, data: bytes):
+        with mock.patch.object(app, 'IS_TESTING', True), mock.patch.object(app, 'LOCAL_DEV_URL', 'http://dev'), \
+                mock.patch.object(app.requests, 'post') as post:
+            response = self.post('/webhook', {'X-Hub-Signature-256': signature(data)}, data)
+        self.assertEqual(response.status_code, 200)
+        post.assert_not_called()
+
+    def test_a_body_over_the_limit_is_refused_unread(self):
+        huge = b'x' * (app.WEBHOOK_MAX_BYTES + 1)
+        response = self.post('/webhook', {'X-Hub-Signature-256': signature(huge)}, huge)
+        self.assertEqual(response.status_code, 413)
+        self.process.assert_not_called()
 
     def test_unreachable_local_dev_does_not_stop_production(self):
         with mock.patch.object(app, 'IS_TESTING', True), mock.patch.object(app, 'LOCAL_DEV_URL', 'http://dev'), \

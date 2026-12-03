@@ -2,10 +2,11 @@
 
 Unit tests live in [`tests/`](../../tests/), written with the standard library's `unittest` (no new
 dependency), and CI runs them: `python -m unittest discover -s tests -t . -v`. `tests/__init__.py`
-sets dummy credentials, so `app` imports without a `.env`. They cover the webhook signature check
-and the `/test/webhook` gate (`test_webhook_signature.py`) and the pure helpers (`test_helpers.py`:
-`split_text`, `parse_reply_id`, `action_from_typed_choice`, `language_for_wa_id`, `masked`,
-`short_id`). A new pure helper gets its tests there, in the same pull request.
+sets dummy credentials, so `app` imports without a `.env`. They cover the webhook signature check,
+the forwarding to a developer's machine in testing mode and the `/test/webhook` gate
+(`test_webhook_signature.py`), and the pure helpers (`test_helpers.py`: `split_text`,
+`parse_reply_id`, `action_from_typed_choice`, `language_for_wa_id`, `masked`, `short_id`). A new pure
+helper gets its tests there, in the same pull request.
 
 ## The CI smoke test
 

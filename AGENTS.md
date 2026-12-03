@@ -43,7 +43,7 @@ The last line regenerates the lock after a change to [`requirements.in`](./requi
 | Path                                      | What it holds                                                       |
 | ----------------------------------------- | ------------------------------------------------------------------- |
 | [`app.py`](./app.py)                      | Flask routes: verification, webhook, test webhook, local forwarding |
-| [`configs.py`](./configs.py)              | WhatsApp settings read from the environment                         |
+| [`configs.py`](./configs.py)              | Every environment variable, read once                               |
 | [`message_processor.py`](./message_processor.py) | Everything a webhook triggers: routing, replies, state, logs |
 | [`translations.py`](./translations.py)    | Every user-facing string in six languages, language detection by number |
 | [`openai_wrapper/`](./openai_wrapper/)    | OpenAI calls: transcription, chat, language detection; models and prompts |

@@ -51,8 +51,10 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `COUNTRY_CALLING_CODE_LANGUAGES`             | `translations.py:149`                  | Calling code to language                  |
 | `TRANSCRIPTION_MODEL`, `CHAT_MODEL`, `CHAT_REASONING_EFFORT` | `openai_wrapper/models.py:6` | OpenAI settings                  |
 | `ISO_CODE_LENGTH`                            | `openai_wrapper/language.py:4`         | Length of an ISO 639-1 code               |
-| `GRAPH_API_TOKEN`, `MOBILE_ID`, `DEBUG_CHAT_IDS` | `configs.py:7`                     | WhatsApp settings                         |
-| `IS_TESTING`, `LOCAL_DEV_URL`, `WEBHOOK_VERIFY_TOKEN`, `APP_SECRET`, `TEST_WEBHOOK_ENABLED` | `app.py:18` | Webhook verification, signature check and testing mode |
+| `GRAPH_API_TOKEN`, `MOBILE_ID`, `DEBUG_CHAT_IDS` | `configs.py:16`                     | WhatsApp settings                         |
+| `WEBHOOK_VERIFY_TOKEN`, `APP_SECRET`         | `configs.py:21`                        | Webhook verification and signature check  |
+| `IS_TESTING`, `LOCAL_DEV_URL`, `TEST_WEBHOOK_ENABLED` | `configs.py:26`               | Testing mode                              |
+| `env_flag(name)`                             | `configs.py:11`                        | A true/false environment variable         |
 
 ## Strings and languages (`translations.py`)
 
@@ -71,9 +73,10 @@ Everything shared that already exists. Search here before writing a helper, a co
 
 | Function                                         | What it does                                     |
 | ------------------------------------------------ | ------------------------------------------------ |
-| `speech_to_text(path)` (`audio.py:7`)            | Transcribes an audio file                        |
-| `simple_query(prompt, text, max_completion_tokens)` (`chat.py:8`) | One system prompt plus the text, returns the answer |
-| `correct_text`, `summarize_text`, `translate_text` (`chat.py:23`) | The three actions             |
+| `client` (`client.py:4`)                         | The shared OpenAI client                         |
+| `speech_to_text(path)` (`audio.py:6`)            | Transcribes an audio file                        |
+| `simple_query(prompt, text, max_completion_tokens)` (`chat.py:5`) | One system prompt plus the text, returns the answer |
+| `correct_text`, `summarize_text`, `translate_text` (`chat.py:20`) | The three actions             |
 | `get_intended_language_iso(text)` (`language.py:7`) | The ISO code of the language a text asks for  |
 
 ## From `whatsapp-wrapper`

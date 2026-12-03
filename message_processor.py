@@ -7,12 +7,12 @@ from configs import MOBILE_ID
 from limits import VOICE_NOTE_MAX_MINUTES, RateLimit, VoiceNoteTooLong
 from logs import describe, log_outcome, log_statuses, masked, short_id
 from memory import CLAIMED, FINISHED, Once, Recent
-from openai_wrapper.language import get_intended_language_iso
-from stages import DOWNLOAD, REPLY, StageError, stage
+from openai_wrapper.language import NoLanguageCode, get_intended_language_iso
+from stages import REPLY, StageError, stage
 from text_format import titled
 from transcription import transcribe_voice_note
 from translations import check_supported_language, get_localized_message, language_for_wa_id
-from whatsapp_errors import WHATSAPP_ERRORS
+from whatsapp_errors import WHATSAPP_ERRORS, MediaGone
 from webhook import read_webhook
 from whatsapp_messages import WhatsApp
 
@@ -169,6 +169,7 @@ class MessageProcessor:
             if not transcription:
                 log_outcome('audio', message, 'empty transcription', started)
                 self.whatsapp.send_reaction(recipient_id, message_id, FAILED_REACTION)
+                self.reply_with(recipient_id, message_id, language, 'empty_transcription')
                 return
             with stage(REPLY):
                 answer_ids = self.whatsapp.send_transcription(recipient_id, transcription,
@@ -191,13 +192,14 @@ class MessageProcessor:
 
     def transcribe_again(self, message: dict, wa_id: str, media_id: str, context_id: str) -> str:
         """The transcription of a voice note whose transcription a restart wiped from memory, '' if WhatsApp
-        no longer gives the voice note. Any later failure (conversion, transcription) is raised."""
+        no longer has the voice note. Any other failure (a download that may work next time, conversion,
+        transcription) is raised."""
         started = time.monotonic()
         try:
             transcription = self.transcribe(media_id)
         except StageError as e:
             log_outcome('retranscribe', message, str(e), started, describe(e.__cause__))
-            if e.stage == DOWNLOAD:
+            if isinstance(e.__cause__, MediaGone):
                 return ''
             raise
         log_outcome('retranscribe', message, 'ok', started, f'{len(transcription)} chars')
@@ -280,7 +282,7 @@ class MessageProcessor:
         log_outcome('text', message, 'received', started)
         try:
             iso_code = get_intended_language_iso(message['text']['body'])
-        except OpenAIError as e:
+        except (OpenAIError, NoLanguageCode) as e:
             log_outcome('text', message, 'failed at language', started, describe(e))
             self.send_failure(recipient_id, message_id, language)
             return

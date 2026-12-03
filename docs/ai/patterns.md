@@ -86,7 +86,9 @@ end up in `heroku logs` and the Papertrail add-on.
   a system prompt plus the text, with the model and reasoning effort from `models.py`.
 - Prompts ask the model to keep the text's language and to reply with the result only.
 - Every call uses the one `client` of [`openai_wrapper/client.py`](../../openai_wrapper/client.py);
-  never build another `OpenAI()`.
+  never build another `OpenAI()`. It times out after `OPENAI_TIMEOUT_SECONDS` and retries once, so a
+  stuck call cannot hold a gunicorn thread for long.
+- An empty answer (`content` is `None`) comes back as `''`, never as an exception.
 
 ## Anti-patterns in the code (do not copy)
 

@@ -82,6 +82,7 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `COUNTRY_CALLING_CODE_LANGUAGES`             | `translations.py:151`                  | Calling code to language                  |
 | `TRANSCRIPTION_MODEL`, `CHAT_MODEL`, `CHAT_REASONING_EFFORT` | `openai_wrapper/models.py:6` | OpenAI settings                  |
 | `ISO_CODE_LENGTH`                            | `openai_wrapper/language.py:4`         | Length of an ISO 639-1 code               |
+| `OPENAI_TIMEOUT_SECONDS`, `OPENAI_MAX_RETRIES` | `openai_wrapper/client.py:6`         | How long an OpenAI call may take, and its retries |
 | `GRAPH_API_TOKEN`, `MOBILE_ID`, `DEBUG_CHAT_IDS` | `configs.py:16`                     | WhatsApp settings                         |
 | `WEBHOOK_VERIFY_TOKEN`, `APP_SECRET`         | `configs.py:21`                        | Webhook verification and signature check  |
 | `IS_TESTING`, `LOCAL_DEV_URL`, `TEST_WEBHOOK_ENABLED` | `configs.py:26`               | Testing mode                              |
@@ -105,7 +106,7 @@ Everything shared that already exists. Search here before writing a helper, a co
 
 | Function                                         | What it does                                     |
 | ------------------------------------------------ | ------------------------------------------------ |
-| `client` (`client.py:4`)                         | The shared OpenAI client                         |
+| `client` (`client.py:10`)                        | The shared OpenAI client                         |
 | `speech_to_text(path)` (`audio.py:6`)            | Transcribes an audio file                        |
 | `simple_query(prompt, text, max_completion_tokens)` (`chat.py:5`) | One system prompt plus the text, returns the answer |
 | `correct_text`, `summarize_text`, `translate_text` (`chat.py:20`) | The three actions             |

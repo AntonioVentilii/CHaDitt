@@ -131,8 +131,6 @@ localized_messages = {
 
 DEFAULT_LANGUAGE = 'it'
 
-AVAILABLE_LANGUAGES = list(localized_messages.keys())
-
 # How each language calls itself, as the translation menu lists it.
 LANGUAGE_LABELS = {
     "it": "🇮🇹 Italiano",

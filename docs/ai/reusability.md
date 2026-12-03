@@ -59,7 +59,7 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `TRANSCRIPTION_MODEL`, `CHAT_MODEL`, `CHAT_REASONING_EFFORT` | `openai_wrapper/models.py:6` | OpenAI settings                  |
 | `ISO_CODE_LENGTH`                            | `openai_wrapper/language.py:4`         | Length of an ISO 639-1 code               |
 | `GRAPH_API_TOKEN`, `MOBILE_ID`, `DEBUG_CHAT_IDS` | `configs.py:7`                     | WhatsApp settings                         |
-| `IS_TESTING`, `LOCAL_DEV_URL`, `WEBHOOK_VERIFY_TOKEN`, `APP_SECRET`, `TEST_WEBHOOK_ENABLED` | `app.py:18` | Webhook verification, signature check and testing mode |
+| `IS_TESTING`, `LOCAL_DEV_URL`, `WEBHOOK_VERIFY_TOKEN`, `APP_SECRET`, `TEST_WEBHOOK_ENABLED` | `app.py:19` | Webhook verification, signature check and testing mode |
 
 ## Strings and languages (`translations.py`)
 

@@ -76,7 +76,7 @@ cite its rules by number and name ("rule 5, one value, one place"). This reposit
   senders masked to four digits, never the text of a message or a transcription.
 - **Side calls are best effort** (reactions, read receipts, the failure message): a WhatsApp failure
   (`WHATSAPP_ERRORS`) is logged and the call carries on; a bug still raises. The main answer raises,
-  so Meta retries.
+  so Meta retries, unless part of it is already out (a retry would send it twice).
 - **A change to the webhook flow is checked against a real voice note** before merging: the unit
   tests cover the signature check and the pure helpers, not the flow ([`docs/ai/testing.md`](./docs/ai/testing.md)).
 - **Every webhook POST is signed.** `/webhook` answers 401 unless `X-Hub-Signature-256` matches

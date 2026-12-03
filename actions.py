@@ -30,13 +30,18 @@ def translation_languages(language: str) -> tuple[str, str]:
 
 
 def run_action(action: str, text: str, target: str | None = None) -> str:
+    """The action's answer; an empty one is an error, so the user is told it failed rather than sent a bare title."""
     if action == 'correct':
-        return correct_text(text)
-    if action == 'summarize':
-        return summarize_text(text)
-    if action == 'translate':
-        return translate_text(text, *translation_languages(target))
-    raise ValueError(f"Unknown action '{action}'")
+        result = correct_text(text)
+    elif action == 'summarize':
+        result = summarize_text(text)
+    elif action == 'translate':
+        result = translate_text(text, *translation_languages(target))
+    else:
+        raise ValueError(f"Unknown action '{action}'")
+    if not result:
+        raise ValueError(f"The model answered nothing for '{action}'")
+    return result
 
 
 def action_title(action: str, target: str | None, language: str) -> str:

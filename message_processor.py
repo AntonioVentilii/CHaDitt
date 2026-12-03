@@ -13,7 +13,7 @@ from openai_wrapper.audio import speech_to_text
 from openai_wrapper.language import get_intended_language_iso
 from stages import StageError, stage
 from translations import check_supported_language, get_localized_message, language_for_wa_id
-from whatsapp_errors import WHATSAPP_ERRORS
+from whatsapp_errors import WHATSAPP_ERRORS, MediaGone
 from webhook import read_webhook
 from whatsapp_messages import WhatsApp
 
@@ -141,6 +141,7 @@ class MessageProcessor:
             if not transcription:
                 log_outcome('audio', message, 'empty transcription', started)
                 self.whatsapp.send_reaction(recipient_id, message_id, FAILED_REACTION)
+                self.reply_with(recipient_id, message_id, language, 'empty_transcription')
                 return
             with stage('reply'):
                 answer_ids = self.whatsapp.send_transcription(recipient_id, self.prefixed(transcription),
@@ -174,13 +175,14 @@ class MessageProcessor:
 
     def transcribe_again(self, message: dict, wa_id: str, media_id: str, context_id: str) -> str:
         """The transcription of a voice note whose transcription a restart wiped from memory, '' if WhatsApp
-        no longer gives the voice note. Any later failure (conversion, transcription) is raised."""
+        no longer has the voice note. Any other failure (a download that may work next time, conversion,
+        transcription) is raised."""
         started = time.monotonic()
         try:
             transcription = self.transcribe(media_id)
         except StageError as e:
             log_outcome('retranscribe', message, str(e), started, describe(e.__cause__))
-            if e.stage == 'download':
+            if isinstance(e.__cause__, MediaGone):
                 return ''
             raise
         log_outcome('retranscribe', message, 'ok', started, f'{len(transcription)} chars')
@@ -257,6 +259,10 @@ class MessageProcessor:
             iso_code = get_intended_language_iso(incoming_msg)
         except OpenAIError as e:
             log_outcome('text', message, 'failed at language', started, describe(e))
+            self.send_failure(recipient_id, message_id, language)
+            return
+        if not iso_code:
+            log_outcome('text', message, 'no language in the answer', started)
             self.send_failure(recipient_id, message_id, language)
             return
         success, reply = check_supported_language(iso_code, language)

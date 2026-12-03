@@ -5,6 +5,8 @@ import threading
 import time
 from collections import OrderedDict, deque
 
+from whatsapp_wrapper.audio_utilities import get_ffmpeg_path
+
 MESSAGES_PER_HOUR = 30
 VOICE_NOTE_MAX_MINUTES = 10
 # How many senders the rate limit remembers; the one seen least recently is forgotten first.
@@ -22,8 +24,9 @@ class VoiceNoteTooLong(Exception):
 
 
 def audio_seconds(path: str) -> float:
-    """How long an audio file plays, as ffmpeg (already needed for the conversion) reads it."""
-    result = subprocess.run(['ffmpeg', '-hide_banner', '-i', path], capture_output=True, check=False,
+    """How long an audio file plays, as ffmpeg reads it: the same ffmpeg the conversion uses (on PATH, or the one
+    ffmpeg-downloader installed)."""
+    result = subprocess.run([get_ffmpeg_path(), '-hide_banner', '-i', path], capture_output=True, check=False,
                             timeout=FFMPEG_TIMEOUT_SECONDS)
     match = FFMPEG_DURATION.search(result.stderr)
     if not match:

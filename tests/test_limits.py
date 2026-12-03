@@ -41,6 +41,11 @@ class RateLimitTest(unittest.TestCase):
 
 
 class VoiceNoteLengthTest(unittest.TestCase):
+    def setUp(self):
+        ffmpeg_path = mock.patch.object(limits, 'get_ffmpeg_path', return_value='/usr/bin/ffmpeg')
+        ffmpeg_path.start()
+        self.addCleanup(ffmpeg_path.stop)
+
     def test_up_to_the_limit_passes(self):
         check_voice_note_length(VOICE_NOTE_MAX_MINUTES * 60)
 

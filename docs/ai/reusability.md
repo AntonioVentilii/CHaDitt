@@ -57,7 +57,7 @@ Everything shared that already exists. Search here before writing a helper, a co
 | Name                         | Line | What it does                                                                 |
 | ---------------------------- | ---- | ---------------------------------------------------------------------------- |
 | `VoiceNoteTooLong`           | 18   | A voice note over `VOICE_NOTE_MAX_MINUTES`, with its length                  |
-| `audio_seconds(path)`        | 24   | How long an audio file plays, read from ffmpeg                               |
+| `audio_seconds(path)`        | 24   | How long an audio file plays, read from the ffmpeg the conversion uses (`get_ffmpeg_path`) |
 | `check_voice_note_length(seconds)` | 35 | Raises `VoiceNoteTooLong` over the limit                               |
 | `RateLimit(limit, window, senders_kept)` | 40 | Per sender, at most `limit` messages in any `window`: `check` says 'allowed', 'limited' or 'still limited' |
 
@@ -103,9 +103,9 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `FALLBACK_TRANSLATION_LANGUAGE`              | `actions.py:6`                         | Target when the text is already in the default language |
 | `MESSAGES_ENDPOINT`                          | `whatsapp_messages.py:18`              | Graph API endpoint outgoing messages are posted to |
 | `TRANSCRIPTIONS_KEPT`, `HANDLED_MESSAGES_KEPT` | `message_processor.py:29`            | How much the process remembers           |
-| `MESSAGES_PER_HOUR`, `VOICE_NOTE_MAX_MINUTES` | `limits.py:8`                         | What one sender may cost                  |
-| `SENDERS_KEPT`, `HOUR_SECONDS`               | `limits.py:11`                         | How many senders the rate limit remembers; its window |
-| `FFMPEG_DURATION`, `FFMPEG_TIMEOUT_SECONDS`  | `limits.py:13`                         | Reading a duration from ffmpeg            |
+| `MESSAGES_PER_HOUR`, `VOICE_NOTE_MAX_MINUTES` | `limits.py:10`                         | What one sender may cost                  |
+| `SENDERS_KEPT`, `HOUR_SECONDS`               | `limits.py:13`                         | How many senders the rate limit remembers; its window |
+| `FFMPEG_DURATION`, `FFMPEG_TIMEOUT_SECONDS`  | `limits.py:15`                         | Reading a duration from ffmpeg            |
 | `IGNORED_TYPES`                              | `message_processor.py:32`              | Message types that get no answer          |
 | `DEBUG_REPLY_PREFIX`                         | `message_processor.py:27`              | Starts every reply on the test route      |
 | `ACTIONS`                                    | `actions.py:14`                        | The reply buttons, in order               |
@@ -147,6 +147,6 @@ Everything shared that already exists. Search here before writing a helper, a co
 ## From `whatsapp-wrapper`
 
 `WhatsAppAPI` (send text, reaction, mark as read, get media, `banned_users`, and `post_request` for
-the interactive messages it has no method for), `MessageObject` (the base of every outgoing message) and `audio_utilities.convert_audio_to_mp3` (ffmpeg). The
+the interactive messages it has no method for), `MessageObject` (the base of every outgoing message) and `audio_utilities.convert_audio_to_mp3` and `get_ffmpeg_path` (ffmpeg). The
 package is Antonio's (AntonioVentilii/whatsapp-wrapper): a missing WhatsApp feature is added there
 and released, not reimplemented here.

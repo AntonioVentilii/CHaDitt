@@ -166,7 +166,7 @@ LANGUAGES = {
 COUNTRY_CALLING_CODE_LANGUAGES = {
     # English
     '1': 'en', '44': 'en', '353': 'en', '61': 'en', '64': 'en', '27': 'en', '234': 'en', '233': 'en', '254': 'en',
-    '256': 'en', '263': 'en', '260': 'en', '265': 'en', '267': 'en', '1876': 'en', '1868': 'en',
+    '256': 'en', '263': 'en', '260': 'en', '265': 'en', '267': 'en',
     # Italian
     '39': 'it', '378': 'it', '379': 'it',
     # Portuguese

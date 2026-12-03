@@ -7,7 +7,7 @@ end are in the code but must not be copied.
 
 - One entry point, `MessageProcessor.process_webhook_post_request`
   ([`message_processor.py:68`](../../message_processor.py)). `read_webhook`
-  ([`webhook.py:8`](../../webhook.py)) reads every entry, change and message of the POST and drops
+  ([`webhook.py:13`](../../webhook.py)) reads every entry, change and message of the POST and drops
   the changes for other phone numbers; delivery statuses are logged.
 - Each message goes through `process_message`: senders outside `only_senders` (the
   test route's) and the types in `IGNORED_TYPES` (reactions, system notices) get nothing. Meta resends
@@ -20,8 +20,8 @@ end are in the code but must not be copied.
   marked read and `dispatch` hands it, by `message['type']`, to one `process_*` method.
 - Each `process_*` method reads `recipient_id`, `message_id` and the sender's language at its top,
   starts a timer, and ends in one outcome log line. Example: `process_audio`
-  ([`message_processor.py:155`](../../message_processor.py)). One exception, `process_typed_choice`
-  ([`text_handlers.py:24`](../../text_handlers.py)): a typed reply that names an action
+  ([`message_processor.py:158`](../../message_processor.py)). One exception, `process_typed_choice`
+  ([`text_handlers.py:25`](../../text_handlers.py)): a typed reply that names an action
   leaves its outcome to `process_action`. `process_text` only routes a text: to
   `process_typed_choice` when it replies to a transcription, else to `process_language_request`.
 - A title over a body (a transcription, an action's answer) is `titled(bold(...), body)` of
@@ -33,26 +33,26 @@ end are in the code but must not be copied.
 ## Replies
 
 - Every answer is a reply to a message (`reply_to`), so the chat shows what it answers.
-- Text goes through `send_text` ([`whatsapp_messages.py:74`](../../whatsapp_messages.py)), which
+- Text goes through `send_text` ([`whatsapp_messages.py:79`](../../whatsapp_messages.py)), which
   splits at WhatsApp's `TEXT_BODY_MAX_CHARS` and chains the pieces as replies. A reply that is one message
   of `translations.py` goes through `reply_with(to, reply_to, language, key)`
-  ([`message_processor.py:131`](../../message_processor.py)).
+  ([`message_processor.py:134`](../../message_processor.py)).
 - Interactive messages (buttons, list) go through `send_interactive`
-  ([`whatsapp_messages.py:86`](../../whatsapp_messages.py)), which wraps an `interactive` dict in
+  ([`whatsapp_messages.py:91`](../../whatsapp_messages.py)), which wraps an `interactive` dict in
   `MessageObject(...).base_data` and posts it with the wrapper's public `post_request`:
-  `send_buttons` ([`whatsapp_messages.py:95`](../../whatsapp_messages.py)),
-  `send_language_menu` ([`whatsapp_messages.py:107`](../../whatsapp_messages.py)). Titles are cut to
+  `send_buttons` ([`whatsapp_messages.py:100`](../../whatsapp_messages.py)),
+  `send_language_menu` ([`whatsapp_messages.py:112`](../../whatsapp_messages.py)). Titles are cut to
   the WhatsApp limits with the named constants.
 - A button id encodes what is needed to act without memory: `'<action>:<media id>'`, and for a menu
   row `'translate:<iso>:<media id>'`. `build_reply_id` ([`actions.py:27`](../../actions.py)) writes
   both and `parse_reply_id` ([`actions.py:34`](../../actions.py)) reads them back; never format an
   id by hand.
 - Every text the bot sends starts with the `reply_prefix` of its `WhatsApp`
-  ([`whatsapp_messages.py:41`](../../whatsapp_messages.py)): `send_text` adds it to every piece of a
+  ([`whatsapp_messages.py:46`](../../whatsapp_messages.py)): `send_text` adds it to every piece of a
   split text and `send_interactive` to the body, so it comes before the transcription's header and on
   the buttons and the menu too. It is empty in production and `*DEBUG*: ` on the test route.
 - The test route has its own `MessageProcessor`, built on first use by `test_message_processor`
-  ([`app.py:38`](../../app.py)) with a reply prefix and `DEBUG_CHAT_IDS` as its only senders. A
+  ([`app.py:41`](../../app.py)) with a reply prefix and `DEBUG_CHAT_IDS` as its only senders. A
   difference between the two routes is a setting of the processor, never a flag passed down the calls.
 
 ## Progress feedback
@@ -71,15 +71,15 @@ through `get_/set_user_language` and `get_/set_user_transcription`. Transcriptio
 keyed by the id of every message a reply can point to (the transcription, the buttons, the menu), and
 by the voice note's own id as soon as it is transcribed, so Meta's retry of a failed reply reuses it.
 When a lookup misses, the voice note is downloaded and transcribed again (`transcribe_again`,
-[`message_processor.py:194`](../../message_processor.py)); only when WhatsApp no longer has it
+[`message_processor.py:200`](../../message_processor.py)); only when WhatsApp no longer has it
 (`MediaGone`: Graph answers 400 or 404 for its media id) is the user asked to send it again, and any
 other download failure is `action_failed`, since a second tap may work. No database, no files.
 
 ## Errors
 
 - Side calls are best effort: `send_reaction`, `mark_as_read`
-  ([`whatsapp_messages.py:62`](../../whatsapp_messages.py)) and `send_failure`
-  ([`message_processor.py:259`](../../message_processor.py)) catch `WHATSAPP_ERRORS`, print and carry
+  ([`whatsapp_messages.py:73`](../../whatsapp_messages.py)) and `send_failure`
+  ([`message_processor.py:265`](../../message_processor.py)) catch `WHATSAPP_ERRORS`, print and carry
   on. A bug (any other exception) still raises.
 - WhatsApp errors keep Meta's answer through `raise_with_meta_error`
   ([`whatsapp_errors.py:27`](../../whatsapp_errors.py)), which raises `MetaError`.
@@ -98,6 +98,8 @@ other download failure is `action_failed`, since a second tap may work. No datab
   `sent`); a typed 1, 2 or 3 still works on it.
 - An empty transcription gets ❌ and `empty_transcription`; a language answer with no code raises
   `NoLanguageCode` and gets `action_failed`.
+- A voice note that fails at `MEASURE` or `CONVERT` gets ❌ and `action_failed` instead of a raise: the
+  same file fails the same way, so Meta's retry cannot help. Other stages still raise.
 - Errors are described for logs with `describe(e)` ([`logs.py:25`](../../logs.py)).
 - A voice note over `VOICE_NOTE_MAX_MINUTES` is measured right after the download and answered with
   `voice_note_too_long` and ❌, before it is converted or paid for (`VoiceNoteTooLong`, `limits.py`).

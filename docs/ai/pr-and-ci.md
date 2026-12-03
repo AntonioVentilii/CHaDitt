@@ -65,8 +65,8 @@ instead. A new catch-all boundary is the one exception, with its reason in a com
 ## Before opening a pull request
 
 1. `pip install -r requirements.txt` in a clean venv when the lock changed.
-2. The smoke test: `GRAPH_API_TOKEN=x MOBILE_ID=x OPENAI_API_KEY=x python -c "import app"`, and the
-   unit tests: `python -m unittest discover -s tests -t .`.
+2. The smoke test: `GRAPH_API_TOKEN=x MOBILE_ID=x OPENAI_API_KEY=x APP_SECRET=x python -c "import app"`,
+   and the unit tests: `python -m unittest discover -s tests -t .`.
 3. The gate: `pip install -r requirements-dev.txt && ruff check .`, then `npx jscpd@5.4.2 .`.
 4. The manual check that fits the change ([`testing.md`](./testing.md)).
 5. The docs pages the change makes stale ([`governance.md`](./governance.md#meta-update-map)).

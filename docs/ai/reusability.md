@@ -30,23 +30,25 @@ Everything shared that already exists. Search here before writing a helper, a co
 
 | Name                                    | Line | What it does                                                    |
 | --------------------------------------- | ---- | --------------------------------------------------------------- |
-| `split_text(text, limit)`               | 25   | Cuts a text into WhatsApp-sized pieces at a line break or a space |
-| `WhatsApp(reply_prefix)`                | 41   | The bot's number: `self.whatsapp` on `MessageProcessor` |
-| `prefixed(text)`                        | 49   | A text with the `reply_prefix` (the test route's) that starts all the bot sends |
-| `download_media(media_id)`              | 52   | A voice note to a local file |
-| `send_reaction`, `mark_as_read`         | 62   | Best-effort side calls |
-| `send_text(to, text, reply_to, sent)`   | 74   | Text reply, split and chained when long; returns the ids, and collects them in `sent` as they go |
-| `send_interactive(to, reply_to, interactive)` | 86   | An interactive message (buttons or list); returns its id |
-| `send_buttons(...)`                     | 95   | Body with one reply button per action |
-| `send_language_menu(...)`               | 107   | List of languages to translate into |
-| `send_transcription(...)`               | 123  | Transcription with buttons, split when longer than a button body |
+| `sent_message_id(answer)`               | 25   | The id Meta gives a message the bot sent, from its answer |
+| `split_text(text, limit)`               | 30   | Cuts a text into WhatsApp-sized pieces at a line break or a space |
+| `WhatsApp(reply_prefix)`                | 46   | The bot's number: `self.whatsapp` on `MessageProcessor` |
+| `prefixed(text)`                        | 54   | A text with the `reply_prefix` (the test route's) that starts all the bot sends |
+| `download_media(media_id)`              | 57   | A voice note to a local file |
+| `send_reaction`, `mark_as_read`         | 67   | Best-effort side calls |
+| `send_text(to, text, reply_to, sent)`   | 79   | Text reply, split and chained when long; returns the ids, and collects them in `sent` as they go |
+| `send_interactive(to, reply_to, interactive)` | 91   | An interactive message (buttons or list); returns its id |
+| `send_buttons(...)`                     | 100   | Body with one reply button per action |
+| `send_language_menu(...)`               | 112   | List of languages to translate into |
+| `send_transcription(...)`               | 128  | Transcription with buttons, split when longer than a button body |
 
 ## Reading a webhook (`webhook.py`)
 
 | Name                         | Line | What it does                                                                 |
 | ---------------------------- | ---- | ---------------------------------------------------------------------------- |
+| `message_context_id(message)` | 8 | The id of the message a message replies to, None if none |
 | `sender_wa_id(message, contacts)` | 1 | The sender's WhatsApp id: Meta's one contact, else the message's `from` |
-| `read_webhook(data, mobile_id)` | 8 | The messages and statuses of a POST for this number, and how many of its changes were addressed to another phone number |
+| `read_webhook(data, mobile_id)` | 13 | The messages and statuses of a POST for this number, and how many of its changes were addressed to another phone number |
 
 ## Memory (`memory.py`)
 
@@ -66,10 +68,10 @@ Everything shared that already exists. Search here before writing a helper, a co
 
 | Name                         | Line | What it does                                                                 |
 | ---------------------------- | ---- | ---------------------------------------------------------------------------- |
-| `VoiceNoteTooLong`           | 20   | A voice note over `VOICE_NOTE_MAX_MINUTES`, with its length                  |
-| `audio_seconds(path)`        | 26   | How long an audio file plays, read from the ffmpeg the conversion uses (`get_ffmpeg_path`) |
-| `check_voice_note_length(seconds)` | 38 | Raises `VoiceNoteTooLong` over the limit                               |
-| `RateLimit(limit, window, senders_kept)` | 43 | Per sender, at most `limit` messages in any `window`, each message id counted once: `check(sender, message_id)` says 'allowed', 'limited' or 'still limited'; `told(sender)` once the sender was warned |
+| `VoiceNoteTooLong`           | 23   | A voice note over `VOICE_NOTE_MAX_MINUTES`, with its length                  |
+| `audio_seconds(path)`        | 29   | How long an audio file plays, read from the ffmpeg the conversion uses (`get_ffmpeg_path`) |
+| `check_voice_note_length(seconds)` | 41 | Raises `VoiceNoteTooLong` over the limit                               |
+| `RateLimit(limit, window, senders_kept)` | 46 | Per sender, at most `limit` messages in any `window`, each message id counted once: `check(sender, message_id)` answers `ALLOWED`, `LIMITED` (once, marked under the lock) or `STILL_LIMITED`; `untell(sender)` when the warning failed to go out |
 
 ## Transcription (`transcription.py`)
 
@@ -99,9 +101,9 @@ Everything shared that already exists. Search here before writing a helper, a co
 
 | Method                                  | Line | What it does                                                    |
 | --------------------------------------- | ---- | --------------------------------------------------------------- |
-| `process_text(message, wa_id)`          | 17   | Routes a text: a typed choice, or a language request            |
-| `process_typed_choice(message, wa_id)`  | 24   | A typed 1, 2 or 3 in reply to a transcription, as its action |
-| `process_language_request(message, wa_id)` | 35 | Sets the sender's language to the one a text asks for |
+| `process_text(message, wa_id)`          | 18   | Routes a text: a typed choice, or a language request            |
+| `process_typed_choice(message, wa_id)`  | 25   | A typed 1, 2 or 3 in reply to a transcription, as its action |
+| `process_language_request(message, wa_id)` | 36 | Sets the sender's language to the one a text asks for |
 
 ## `MessageProcessor` methods
 
@@ -112,15 +114,15 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `process_message(message, wa_id)`       | 78   | Handles one message once: filters, the retry guard, the rate limit, then `dispatch`; False while another thread still handles it |
 | `within_rate_limit(message, wa_id)`     | 104  | Whether the sender is within the hour's limit; tells them once when not |
 | `StillHandling`                         | 33   | Raised when a message of the POST is still running elsewhere: the route answers 503 |
-| `dispatch(message, wa_id)`              | 116   | Hands a message, by type, to its `process_*` method             |
-| `transcribe(media_id)`                  | 191  | `transcribe_voice_note` with the processor's `WhatsApp` |
-| `answer_too_long(...)`                  | 140  | Logs, reacts ❌ and answers `voice_note_too_long` |
-| `answer_action_failed(...)`             | 146  | A button's failure: `answer_too_long` for a voice note too long, else `action_failed` |
-| `send_translation_menu(...)`            | 212  | Asks which language to translate into, keeping the transcription |
-| `reply_with(to, reply_to, language, key)` | 131   | Replies with one message of `translations.py` |
-| `answer_context_not_found(...)`         | 135   | Logs and answers a reply whose transcription and voice note are gone |
-| `send_failure(...)`                     | 259  | Best-effort "something went wrong" in the sender's language |
-| `transcribe_again(...)`                 | 194  | A wiped transcription from the voice note again; '' when WhatsApp no longer has it |
+| `dispatch(message, wa_id)`              | 119   | Hands a message, by type, to its `process_*` method             |
+| `transcribe(media_id)`                  | 197  | `transcribe_voice_note` with the processor's `WhatsApp` |
+| `answer_too_long(...)`                  | 143  | Logs, reacts ❌ and answers `voice_note_too_long` |
+| `answer_action_failed(...)`             | 149  | A button's failure: `answer_too_long` for a voice note too long, else `action_failed` |
+| `send_translation_menu(...)`            | 218  | Asks which language to translate into, keeping the transcription |
+| `reply_with(to, reply_to, language, key)` | 134   | Replies with one message of `translations.py` |
+| `answer_context_not_found(...)`         | 138   | Logs and answers a reply whose transcription and voice note are gone |
+| `send_failure(...)`                     | 265  | Best-effort "something went wrong" in the sender's language |
+| `transcribe_again(...)`                 | 200  | A wiped transcription from the voice note again; '' when WhatsApp no longer has it |
 
 ## Constants
 
@@ -132,9 +134,11 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `FALLBACK_TRANSLATION_LANGUAGE`              | `actions.py:7`                         | Target when the text is already in the default language |
 | `MESSAGES_ENDPOINT`                          | `whatsapp_messages.py:22`              | Graph API endpoint outgoing messages are posted to |
 | `TRANSCRIPTIONS_KEPT`, `HANDLED_MESSAGES_KEPT`, `LANGUAGES_KEPT` | `message_processor.py:25` | How much the process remembers |
+| `ALLOWED`, `LIMITED`, `STILL_LIMITED`        | `limits.py:17`                         | What `RateLimit.check` answers            |
 | `MESSAGES_PER_HOUR`, `VOICE_NOTE_MAX_MINUTES` | `limits.py:10`                         | What one sender may cost                  |
 | `SENDERS_KEPT`, `HOUR_SECONDS`               | `limits.py:13`                         | How many senders the rate limit remembers; its window |
-| `FFMPEG_DURATION`, `FFMPEG_TIMEOUT_SECONDS`  | `limits.py:15`                         | Reading a duration from ffmpeg            |
+| `MINUTE_SECONDS`                             | `limits.py:15`                         | Turns a voice note's minutes into seconds (its length, the limit) |
+| `FFMPEG_DURATION`, `FFMPEG_TIMEOUT_SECONDS`  | `limits.py:18`                         | Reading a duration from ffmpeg            |
 | `IGNORED_TYPES`                              | `message_processor.py:30`              | Message types that get no answer          |
 | `DEBUG_REPLY_PREFIX`                         | `message_processor.py:23`              | Starts every reply on the test route      |
 | `ACTIONS`                                    | `actions.py:23`                        | The reply buttons, in order               |
@@ -145,8 +149,8 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `LANGUAGE_ANSWER_MAX_TOKENS`                 | `openai_wrapper/language.py:6`         | Room for the language code in the answer  |
 | `WEBHOOK_MAX_BYTES`                          | `app.py:15`                            | The largest webhook body read; a larger one gets 413 |
 | `SIGNATURE_HEADER`, `SIGNATURE_PREFIX`       | `app.py:21`                            | Meta's webhook signature header           |
-| `TEST_PROCESSOR_LOCK`                        | `app.py:30`                            | Builds the test route's processor once across threads |
-| `LOCAL_DEV_TIMEOUT_SECONDS`                  | `app.py:23`                            | How long a forward to the developer's machine may take |
+| `TEST_PROCESSOR_LOCK`                        | `app.py:33`                            | Builds the test route's processor once across threads |
+| `LOCAL_DEV_TIMEOUT_SECONDS`, `LOCAL_DEV_ANSWER_WAIT_SECONDS` | `app.py:23` | How long a forward to the developer's machine may take to connect and to answer; a late answer counts as delivered |
 | `DEFAULT_LANGUAGE`                           | `translations.py:143`                  | `it`                                      |
 | `LANGUAGES`                                  | `translations.py:152`                  | Every supported language, in menu order: its English `name` (for prompts) and its `label` (how it names itself, with a flag) |
 | `COUNTRY_CALLING_CODE_LANGUAGES`             | `translations.py:166`                  | Calling code to language                  |
@@ -159,7 +163,7 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `IS_TESTING`, `LOCAL_DEV_URL`, `TEST_WEBHOOK_ENABLED` | `configs.py:34`               | Testing mode                              |
 | `TRUE_VALUES`                                | `configs.py:8`                         | What `env_flag` reads as true             |
 | `env_flag(name)`                             | `configs.py:11`                        | A true/false environment variable         |
-| `required(name)`                             | `configs.py:15`                        | A variable the app cannot start without (`GRAPH_API_TOKEN`, `MOBILE_ID`) |
+| `required(name)`                             | `configs.py:15`                        | A variable the app cannot start without (`GRAPH_API_TOKEN`, `MOBILE_ID`, `APP_SECRET`) |
 
 ## Strings and languages (`translations.py`)
 
@@ -179,13 +183,13 @@ Everything shared that already exists. Search here before writing a helper, a co
 
 | Name                               | Line | What it does                                                           |
 | ---------------------------------- | ---- | ---------------------------------------------------------------------- |
-| `build_test_message_processor()`   | 34   | Builds the test route's processor (cached; call `test_message_processor`) |
-| `test_message_processor()`         | 38   | The test route's processor, built once on first use, under `TEST_PROCESSOR_LOCK` |
-| `only_about_debug_senders(data)`   | 45   | Whether a POST may go to the developer's machine: every change for `MOBILE_ID`, every message from and status to a `DEBUG_CHAT_IDS` sender |
-| `forward_to_local_dev(req)`        | 54   | Best-effort forward of a signed POST to the developer's machine        |
-| `has_valid_signature(req)`         | 68   | Checks Meta's `X-Hub-Signature-256` against `APP_SECRET`               |
-| `require_valid_signature(req)`     | 76   | 401 unless the signature is valid                                      |
-| `still_handling(e)`                | 82   | The route's answer to `StillHandling`: 503, so Meta tries again later  |
+| `build_test_message_processor()`   | 37   | Builds the test route's processor (cached; call `test_message_processor`) |
+| `test_message_processor()`         | 41   | The test route's processor, built once on first use, under `TEST_PROCESSOR_LOCK` |
+| `only_about_debug_senders(data)`   | 48   | Whether a POST may go to the developer's machine: every change for `MOBILE_ID`, every message from and status to a `DEBUG_CHAT_IDS` sender |
+| `forward_to_local_dev(req)`        | 57   | Best-effort forward of a signed POST to the developer's machine        |
+| `has_valid_signature(req)`         | 74   | Checks Meta's `X-Hub-Signature-256` against `APP_SECRET`               |
+| `require_valid_signature(req)`     | 82   | 401 unless the signature is valid                                      |
+| `still_handling(e)`                | 88   | The route's answer to `StillHandling`: 503, so Meta tries again later  |
 
 ## OpenAI (`openai_wrapper/`)
 

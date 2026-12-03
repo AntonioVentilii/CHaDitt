@@ -21,6 +21,9 @@ app.config['MAX_CONTENT_LENGTH'] = WEBHOOK_MAX_BYTES
 SIGNATURE_HEADER = 'X-Hub-Signature-256'
 SIGNATURE_PREFIX = 'sha256='
 LOCAL_DEV_TIMEOUT_SECONDS = 5
+# The test route answers only once it has handled the message (a voice note takes long): production waits this long
+# for that answer, then carries on, the webhook delivered.
+LOCAL_DEV_ANSWER_WAIT_SECONDS = 1
 
 message_processor = MessageProcessor()
 
@@ -58,7 +61,10 @@ def forward_to_local_dev(req) -> None:
     local_dev_url = f'{LOCAL_DEV_URL}/test/webhook'
     headers = {'Content-Type': 'application/json', SIGNATURE_HEADER: req.headers.get(SIGNATURE_HEADER, '')}
     try:
-        response = requests.post(local_dev_url, headers=headers, data=req.data, timeout=LOCAL_DEV_TIMEOUT_SECONDS)
+        response = requests.post(local_dev_url, headers=headers, data=req.data,
+                                 timeout=(LOCAL_DEV_TIMEOUT_SECONDS, LOCAL_DEV_ANSWER_WAIT_SECONDS))
+    except requests.ReadTimeout:
+        print("Forwarded to the developer's machine, which is still handling it")
     except requests.RequestException as e:
         print(f"Failed to forward to the developer's machine: {type(e).__name__}")
     else:

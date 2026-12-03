@@ -22,6 +22,11 @@ LIST_ROWS_MAX = 10
 MESSAGES_ENDPOINT = 'messages'
 
 
+def sent_message_id(answer: dict) -> str:
+    """The id Meta gives a message the bot sent, from its answer to the send."""
+    return answer['messages'][0]['id']
+
+
 def split_text(text: str, limit: int = TEXT_BODY_MAX_CHARS) -> list[str]:
     """Cuts a text WhatsApp would refuse as too long into pieces, at a line break or a space when there is one."""
     pieces = []
@@ -63,13 +68,13 @@ class WhatsApp:
         try:
             self.wa.send_reaction(recipient_id, message_id, emoji, save_to_db=False)
         except WHATSAPP_ERRORS as e:
-            print(f"Failed to send reaction {emoji} to message {short_id(message_id)}: {e}")
+            print(f"Failed to send reaction {emoji} to message {short_id(message_id)}: {describe(e)}")
 
     def mark_as_read(self, message_id: str):
         try:
             self.wa.mark_as_read(message_id)
         except WHATSAPP_ERRORS as e:
-            print(f"Failed to mark message {short_id(message_id)} as read: {e}")
+            print(f"Failed to mark message {short_id(message_id)} as read: {describe(e)}")
 
     def send_text(self, to: str, text: str, reply_to: str, sent: list[str] | None = None) -> list[str]:
         """Sends text, in several messages each replying to the previous one if it is too long; returns their ids.
@@ -79,7 +84,7 @@ class WhatsApp:
         for piece in split_text(text, TEXT_BODY_MAX_CHARS - len(self.reply_prefix)):
             # Not saved to the wrapper's database: without one it would warn with the whole message in the logs.
             ret = self.wa.send_text(to, self.prefixed(piece), reply_to_message_id=reply_to, save_to_db=False)
-            reply_to = ret['messages'][0]['id']
+            reply_to = sent_message_id(ret)
             ids.append(reply_to)
         return ids
 
@@ -90,7 +95,7 @@ class WhatsApp:
         data['type'] = 'interactive'
         data['interactive'] = {**interactive, 'body': {'text': self.prefixed(interactive['body']['text'])}}
         response = self.wa.post_request(MESSAGES_ENDPOINT, data=data, base_url=self.wa.mobile_url)
-        return response.json()['messages'][0]['id']
+        return sent_message_id(response.json())
 
     def send_buttons(self, to: str, body: str, reply_to: str, language: str, media_id: str) -> str:
         """Sends body with one reply button per action and returns the id of the message."""

@@ -25,7 +25,7 @@ Things that are not obvious from the code:
   measured with ffmpeg before the transcription is paid for ([`limits.py`](./limits.py)).
 - **The webhook is shared.** Meta can deliver messages for other numbers too: anything whose
   `metadata.phone_number_id` is not `MOBILE_ID` is ignored
-  ([`webhook.py:16`](./webhook.py)), and testing mode forwards to the developer's
+  ([`webhook.py:21`](./webhook.py)), and testing mode forwards to the developer's
   machine only the POSTs addressed to `MOBILE_ID` whose every message and status is about a sender in
   `DEBUG_CHAT_IDS` (`only_about_debug_senders` in `app.py`): other users' messages never leave
   production. The webhook refuses bodies over `WEBHOOK_MAX_BYTES` with 413, unread.
@@ -37,7 +37,7 @@ python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt          # the lock; ffmpeg must be on PATH for audio
 flask run                                # dev server on :5000, reads .env (see .env.template)
 gunicorn app:app --workers 1 --threads 8 # what Heroku runs
-GRAPH_API_TOKEN=x MOBILE_ID=x OPENAI_API_KEY=x python -c "import app"  # the CI smoke test
+GRAPH_API_TOKEN=x MOBILE_ID=x OPENAI_API_KEY=x APP_SECRET=x python -c "import app"  # the CI smoke test
 python -m unittest discover -s tests -t .  # the unit tests (tests/__init__.py sets dummy credentials)
 pip install -r requirements-dev.txt && ruff check . && npx --yes jscpd@5.4.2 .  # the quality gate
 uv pip compile requirements.in -o requirements.txt --python-version 3.14 --python-platform x86_64-unknown-linux-gnu

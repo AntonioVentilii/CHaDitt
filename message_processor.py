@@ -2,16 +2,16 @@ import time
 
 from actions import action_title, needs_target, parse_reply_id, run_action
 from configs import MOBILE_ID
-from limits import VOICE_NOTE_MAX_MINUTES, RateLimit, VoiceNoteTooLong
+from limits import ALLOWED, LIMITED, VOICE_NOTE_MAX_MINUTES, RateLimit, VoiceNoteTooLong
 from logs import describe, log_outcome, log_statuses, masked, short_id
 from memory import CLAIMED, FINISHED, Once, Recent
-from stages import REPLY, StageError, stage
+from stages import CONVERT, MEASURE, REPLY, StageError, stage
 from text_format import titled
 from transcription import transcribe_voice_note
 from text_handlers import TextHandlers
 from translations import get_localized_message, language_for_wa_id
 from whatsapp_errors import WHATSAPP_ERRORS, MediaGone
-from webhook import read_webhook
+from webhook import message_context_id, read_webhook
 from whatsapp_messages import WhatsApp
 
 PROCESSING_REACTION = '👂'
@@ -105,12 +105,15 @@ class MessageProcessor(TextHandlers):
         """Whether the sender is within MESSAGES_PER_HOUR. The first message over it is told so, the next ones in
         the hour get nothing: each answer costs, and so would a reply to every one."""
         state = self.rate_limit.check(wa_id, message['id'])
-        if state == 'allowed':
+        if state == ALLOWED:
             return True
         log_outcome(message['type'], message, state, time.monotonic())
-        if state == 'limited':
-            self.reply_with(message['from'], message['id'], self.get_user_language(wa_id), 'too_many_messages')
-            self.rate_limit.told(wa_id)
+        if state == LIMITED:
+            try:
+                self.reply_with(message['from'], message['id'], self.get_user_language(wa_id), 'too_many_messages')
+            except WHATSAPP_ERRORS:
+                self.rate_limit.untell(wa_id)
+                raise
         return False
 
     def dispatch(self, message: dict, wa_id: str):
@@ -181,6 +184,9 @@ class MessageProcessor(TextHandlers):
         except StageError as e:
             log_outcome('audio', message, str(e), started, describe(e.__cause__))
             self.whatsapp.send_reaction(recipient_id, message_id, FAILED_REACTION)
+            if e.stage in (MEASURE, CONVERT):  # the same file fails the same way: a retry cannot help, tell the user
+                self.send_failure(recipient_id, message_id, language)
+                return
             raise
         for answer_id in answer_ids:
             self.set_user_transcription(wa_id, answer_id, transcription, answer_ids[0])
@@ -212,7 +218,7 @@ class MessageProcessor(TextHandlers):
     def send_translation_menu(self, message: dict, wa_id: str, media_id: str, language: str):
         """Asks which language to translate into. The menu needs no transcription: its rows carry the media id, and
         picking one finds the transcription again if needed."""
-        context_id = message.get('context', {}).get('id')
+        context_id = message_context_id(message)
         transcription, transcription_message_id = self.get_user_transcription(wa_id, context_id)
         menu_reply_to = transcription_message_id or context_id
         menu_id = self.whatsapp.send_language_menu(message['from'], menu_reply_to, language, media_id)
@@ -227,7 +233,7 @@ class MessageProcessor(TextHandlers):
         message_id = message['id']
         language = self.get_user_language(wa_id)
         started = time.monotonic()
-        context_id = message.get('context', {}).get('id')
+        context_id = message_context_id(message)
         transcription, transcription_message_id = self.get_user_transcription(wa_id, context_id)
         if not transcription and not (media_id and context_id):
             self.answer_context_not_found(action, message, language, started)
@@ -260,4 +266,4 @@ class MessageProcessor(TextHandlers):
         try:
             self.reply_with(recipient_id, message_id, language, 'action_failed')
         except WHATSAPP_ERRORS as e:
-            print(f"Failed to tell {masked(recipient_id)} that something went wrong: {e}")
+            print(f"Failed to tell {masked(recipient_id)} that something went wrong: {describe(e)}")

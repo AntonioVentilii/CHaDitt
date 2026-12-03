@@ -32,8 +32,8 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `send_language_menu(...)`               | 190  | List of languages to translate into                             |
 | `send_transcription(...)`               | 205  | Transcription with buttons, split when longer than a button body |
 | `transcribe(media_id, progress)`        | 290  | Download, convert to mp3, transcribe; records the stage reached |
-| `prefixed(text)`                        | 258  | A text reply with the processor's `reply_prefix` (the test route's) |
-| `send_failure(...)`                     | 397  | Best-effort "something went wrong" in the sender's language     |
+| `prefixed(text)`                        | 257  | A text reply with the processor's `reply_prefix` (the test route's) |
+| `send_failure(...)`                     | 396  | Best-effort "something went wrong" in the sender's language     |
 
 ## Constants
 

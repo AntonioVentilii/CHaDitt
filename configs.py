@@ -2,9 +2,27 @@ import os
 
 from dotenv import load_dotenv
 
+# Every environment variable the app reads is read here, once; `.env.template` lists them for a local run.
 load_dotenv()
 
+TRUE_VALUES = ['true', '1', 't', 'y', 'yes']
+
+
+def env_flag(name: str) -> bool:
+    return os.getenv(name, 'false').lower() in TRUE_VALUES
+
+
+# WhatsApp
 GRAPH_API_TOKEN = os.getenv('GRAPH_API_TOKEN')
 MOBILE_ID = os.getenv('MOBILE_ID')
-
 DEBUG_CHAT_IDS = os.getenv('DEBUG_CHAT_IDS', '').split(',')
+
+# The webhook: Meta's verification token, and the app secret Meta signs every POST with.
+WEBHOOK_VERIFY_TOKEN = os.getenv('WEBHOOK_VERIFY_TOKEN')
+APP_SECRET = os.getenv('APP_SECRET', '')
+
+# Testing mode: production forwards every webhook to LOCAL_DEV_URL (set by scripts/turn_on_testing.sh), and the
+# developer's machine opens the test route. TEST_WEBHOOK_ENABLED is set only there, never on Heroku.
+IS_TESTING = env_flag('IS_TESTING')
+LOCAL_DEV_URL = os.getenv('LOCAL_DEV_URL', '').strip()
+TEST_WEBHOOK_ENABLED = env_flag('TEST_WEBHOOK_ENABLED')

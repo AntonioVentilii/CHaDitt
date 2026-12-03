@@ -83,8 +83,6 @@ end up in `heroku logs` and the Papertrail add-on.
 - The "context not found" reply is written twice in `process_action`
   ([`message_processor.py:332`](../../message_processor.py), `:351`), and the "transcribe, log the
   failed stage" block twice (`process_audio`, `transcribe_again`). Extract instead of adding a third.
-- `forward_to_local_dev` ([`app.py:39`](../../app.py)) returns a tuple on one path and `None` on the
-  others, and the caller ignores both.
 - `raise Exception(...)` and bare `except Exception` instead of specific types.
 - Every `# noqa` in the code marks a function over a quality-gate limit: a baseline to shrink, not a
   precedent ([`pr-and-ci.md`](./pr-and-ci.md#the-quality-gate)).

@@ -26,6 +26,8 @@ LIST_ROW_TITLE_MAX_CHARS = 24
 # And at most 4096 in a text message: a longer one goes out in several.
 TEXT_BODY_MAX_CHARS = 4096
 FALLBACK_TRANSLATION_LANGUAGE = 'en'
+# The Graph API endpoint, under the bot's number, that every outgoing message is posted to.
+MESSAGES_ENDPOINT = 'messages'
 # Marks every text reply of the processor behind the test route, so a developer tells them from production's.
 DEBUG_REPLY_PREFIX = '*DEBUG*: '
 
@@ -165,11 +167,18 @@ class MessageProcessor:
             ids.append(reply_to)
         return ids
 
-    def send_buttons(self, to: str, body: str, reply_to: str, language: str, media_id: str) -> str:
-        """Sends body with one reply button per action and returns the id of the message."""
+    def send_interactive(self, to: str, reply_to: str, interactive: dict) -> str:
+        """Sends an interactive message (reply buttons or a list) and returns its id. whatsapp-wrapper has no method
+        for these yet, so the message goes through its public POST, which keeps the error handler."""
         data = MessageObject(to, reply_to_message_id=reply_to).base_data
         data['type'] = 'interactive'
-        data['interactive'] = {
+        data['interactive'] = interactive
+        response = self.wa.post_request(MESSAGES_ENDPOINT, data=data, base_url=self.wa.mobile_url)
+        return response.json()['messages'][0]['id']
+
+    def send_buttons(self, to: str, body: str, reply_to: str, language: str, media_id: str) -> str:
+        """Sends body with one reply button per action and returns the id of the message."""
+        return self.send_interactive(to, reply_to, {
             'type': 'button',
             'body': {'text': body},
             'action': {'buttons': [
@@ -177,15 +186,11 @@ class MessageProcessor:
                                             'title': get_localized_message(language, f'{action}_button')}}
                 for action in ACTIONS
             ]},
-        }
-        ret = self.wa._send_message(data, save_to_db=False)
-        return ret['messages'][0]['id']
+        })
 
     def send_language_menu(self, to: str, reply_to: str, language: str, media_id: str) -> str:
         """Sends the list of languages to translate into and returns the id of the message."""
-        data = MessageObject(to, reply_to_message_id=reply_to).base_data
-        data['type'] = 'interactive'
-        data['interactive'] = {
+        return self.send_interactive(to, reply_to, {
             'type': 'list',
             'body': {'text': get_localized_message(language, 'translate_menu_prompt')},
             'action': {
@@ -196,9 +201,7 @@ class MessageProcessor:
                              for iso, label in LANGUAGE_LABELS.items()],
                 }],
             },
-        }
-        ret = self.wa._send_message(data, save_to_db=False)
-        return ret['messages'][0]['id']
+        })
 
     def send_transcription(self, to: str, transcription: str, reply_to: str, language: str,
                            media_id: str) -> list[str]:
@@ -213,7 +216,7 @@ class MessageProcessor:
                                        media_id)
         return text_ids + [buttons_id]
 
-    def process_webhook_post_request(self, data, mark_message_as_read: bool = True) -> dict:  # noqa: PLR0915, FBT001, FBT002
+    def process_webhook_post_request(self, data) -> dict:  # noqa: PLR0915
         wa = self.wa
         entry = data['entry'][0]
         changes = entry['changes']
@@ -236,8 +239,7 @@ class MessageProcessor:
             print(f"User {masked(recipient_id)} is banned. Ignoring message.")
             return {'success': True}
         message_id = message['id']
-        if mark_message_as_read:
-            self.mark_as_read(message_id)
+        self.mark_as_read(message_id)
 
         if message_type == 'audio':
             self.process_audio(message, wa_id)

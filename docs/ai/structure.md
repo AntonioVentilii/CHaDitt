@@ -1,6 +1,6 @@
 # Structure
 
-A flat Flask app: five modules at the root and one package. Gunicorn loads `app:app`.
+A flat Flask app: six modules at the root and one package. Gunicorn loads `app:app`.
 
 ```
 app.py                 Flask app and routes; nothing else
@@ -9,6 +9,7 @@ message_processor.py   MessageProcessor: webhook routing, WhatsApp replies, in-m
                        and the pure helpers they use (split_text, parse_reply_id, ...)
 translations.py        user-facing strings per language, language labels, calling code to language
 stages.py              StageError and stage(): a voice note's failure named by its stage
+whatsapp_errors.py     what a WhatsApp call raises (MetaError, WHATSAPP_ERRORS) and the wrapper's error handler
 openai_wrapper/
   client.py            the one OpenAI client every call shares
   models.py            the OpenAI model names and settings
@@ -26,6 +27,7 @@ app.py ─┬─▶ configs.py
         └─▶ message_processor.py ─▶ configs.py
                                  ├─▶ translations.py
                                  ├─▶ stages.py
+                                 ├─▶ whatsapp_errors.py
                                  └─▶ openai_wrapper.{audio,chat,language} ─▶ openai_wrapper.{client,models,prompts}
 ```
 

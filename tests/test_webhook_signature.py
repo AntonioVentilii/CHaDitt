@@ -1,16 +1,12 @@
 import hashlib
 import hmac
 import json
-import os
 import threading
 import time
 import unittest
 from unittest import mock
 
-for name in ('GRAPH_API_TOKEN', 'MOBILE_ID', 'OPENAI_API_KEY'):
-    os.environ.setdefault(name, 'dummy')
-
-import app  # noqa: E402
+import app
 
 SECRET = 'test-secret'
 BODY = json.dumps({'entry': [{'changes': [{'value': {}}]}]}).encode()

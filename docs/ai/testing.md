@@ -1,11 +1,12 @@
 # Testing
 
-Unit tests live in [`tests/`](../../tests/), written with the standard library's `unittest` (no
-new dependency), and CI runs them: `python -m unittest discover -s tests -t . -v`. The first ones
-cover the webhook signature check, the forwarding to a developer's machine in testing mode, and the
-`/test/webhook` gate. The pure helpers are the natural
-next targets: `split_text`, `parse_reply_id`, `action_from_typed_choice`, `language_for_wa_id`,
-`get_localized_message`.
+Unit tests live in [`tests/`](../../tests/), written with the standard library's `unittest` (no new
+dependency), and CI runs them: `python -m unittest discover -s tests -t . -v`. `tests/__init__.py`
+sets dummy credentials, so `app` imports without a `.env`. The first ones cover the webhook
+signature check, the forwarding to a developer's machine in testing mode and the `/test/webhook`
+gate (`test_webhook_signature.py`), and which errors are caught where (`test_errors.py`). The pure
+helpers are the natural next targets: `split_text`, `parse_reply_id`, `action_from_typed_choice`,
+`language_for_wa_id`, `get_localized_message`.
 
 ## The CI smoke test
 

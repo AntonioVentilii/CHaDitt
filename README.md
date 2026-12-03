@@ -35,18 +35,10 @@ A step-by-step series of examples that tell you how to get a development environ
 
 3. Configure your WhatsApp Business API credentials and OpenAI API key:
 
-    - Create a `.env` file in the root directory of the project.
-    - Add the following environment variables to the `.env` file:
-      ```bash
-      GRAPH_API_TOKEN=your_whatsapp_api_key
-      WEBHOOK_VERIFY_TOKEN=your_webhook_verify_token
-      MOBILE_ID=your_whatsapp_mobile_id
-      OPENAI_API_KEY=your_openai_api_key
-      APP_SECRET=your_meta_app_secret
-      ```
-    - Replace them with your actual data.
-    - Save the `.env` file.
-    - The application will automatically load these environment variables when it starts.
+    - Copy [`.env.template`](.env.template) to `.env` in the root directory of the project: it lists every
+      variable the application reads.
+    - Replace the placeholders with your actual data.
+    - The application loads them when it starts.
 
 ### Running the Application
 

@@ -1,7 +1,9 @@
 import unittest
 
+from actions import ACTIONS
 from translations import (DEFAULT_LANGUAGE, LANGUAGES, check_supported_language, get_localized_message,
                           language_name, localized_messages)
+from whatsapp_messages import BUTTON_TITLE_MAX_CHARS, LIST_ROW_TITLE_MAX_CHARS
 
 
 class LanguagesTest(unittest.TestCase):
@@ -20,6 +22,15 @@ class LanguagesTest(unittest.TestCase):
     def test_changed_language_names_the_language(self):
         self.assertEqual(check_supported_language('en', 'it'),
                          (True, "Your language has been changed to '🇬🇧 English'."))
+
+    def test_button_and_menu_titles_fit_whatsapp(self):
+        # WhatsApp refuses a longer one; the menu's are also cut at send time, the buttons' are not.
+        for iso, messages in localized_messages.items():
+            for key in [f'{action}_button' for action in ACTIONS] + ['translate_menu_button']:
+                self.assertLessEqual(len(messages[key]), BUTTON_TITLE_MAX_CHARS, (iso, key))
+            self.assertLessEqual(len(messages['translate_menu_section']), LIST_ROW_TITLE_MAX_CHARS, iso)
+        for iso, language in LANGUAGES.items():
+            self.assertLessEqual(len(language.label), LIST_ROW_TITLE_MAX_CHARS, iso)
 
     def test_unsupported_language_answers_in_the_current_one(self):
         success, reply = check_supported_language('ja', 'it')

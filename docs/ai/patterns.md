@@ -20,15 +20,15 @@ end are in the code but must not be copied.
 ## Replies
 
 - Every answer is a reply to a message (`reply_to`), so the chat shows what it answers.
-- Text goes through `send_text` ([`whatsapp_messages.py:61`](../../whatsapp_messages.py)), which
+- Text goes through `send_text` ([`whatsapp_messages.py:62`](../../whatsapp_messages.py)), which
   splits at WhatsApp's 4096 characters and chains the pieces as replies. A reply that is one message
   of `translations.py` goes through `reply_with(to, reply_to, language, key)`
   ([`message_processor.py:93`](../../message_processor.py)), which also adds the reply prefix.
 - Interactive messages (buttons, list) go through `send_interactive`
-  ([`whatsapp_messages.py:71`](../../whatsapp_messages.py)), which wraps an `interactive` dict in
+  ([`whatsapp_messages.py:72`](../../whatsapp_messages.py)), which wraps an `interactive` dict in
   `MessageObject(...).base_data` and posts it with the wrapper's public `post_request`:
-  `send_buttons` ([`whatsapp_messages.py:80`](../../whatsapp_messages.py)),
-  `send_language_menu` ([`whatsapp_messages.py:92`](../../whatsapp_messages.py)). Titles are cut to
+  `send_buttons` ([`whatsapp_messages.py:81`](../../whatsapp_messages.py)),
+  `send_language_menu` ([`whatsapp_messages.py:93`](../../whatsapp_messages.py)). Titles are cut to
   the WhatsApp limits with the named constants.
 - A button id encodes what is needed to act without memory: `'<action>:<media id>'`, and for a menu
   row `'translate:<iso>:<media id>'`; `parse_reply_id`
@@ -56,7 +56,7 @@ When a lookup misses, the voice note is downloaded and transcribed again (`trans
 ## Errors
 
 - Side calls are best effort: `send_reaction`, `mark_as_read`, `send_failure`
-  ([`whatsapp_messages.py:49`](../../whatsapp_messages.py)) catch `WHATSAPP_ERRORS`, print and carry
+  ([`whatsapp_messages.py:50`](../../whatsapp_messages.py)) catch `WHATSAPP_ERRORS`, print and carry
   on. A bug (any other exception) still raises.
 - WhatsApp errors keep Meta's answer through `raise_with_meta_error`
   ([`whatsapp_errors.py:15`](../../whatsapp_errors.py)), which raises `MetaError`.

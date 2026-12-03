@@ -53,11 +53,26 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `Recent(size)`               | 5    | A capped, thread-safe map: `set` and `get`, keeping the `size` most recent keys |
 | `Once(size)`                 | 26   | Each key handled by one thread, once: `claim` ('claimed', 'running' or 'finished'), `finish`, `release`; running keys are never forgotten |
 
+## Cost limits (`limits.py`)
+
+| Name                         | Line | What it does                                                                 |
+| ---------------------------- | ---- | ---------------------------------------------------------------------------- |
+| `VoiceNoteTooLong`           | 18   | A voice note over `VOICE_NOTE_MAX_MINUTES`, with its length                  |
+| `audio_seconds(path)`        | 24   | How long an audio file plays, read from the ffmpeg the conversion uses (`get_ffmpeg_path`) |
+| `check_voice_note_length(seconds)` | 35 | Raises `VoiceNoteTooLong` over the limit                               |
+| `RateLimit(limit, window, senders_kept)` | 40 | Per sender, at most `limit` messages in any `window`, each message id counted once: `check(sender, message_id)` says 'allowed', 'limited' or 'still limited'; `told(sender)` once the sender was warned |
+
+## Transcription (`transcription.py`)
+
+| Name                         | Line | What it does                                                                 |
+| ---------------------------- | ---- | ---------------------------------------------------------------------------- |
+| `transcribe_voice_note(whatsapp, media_id)` | 12 | Download, measure, convert to mp3, transcribe; a failure names its stage, deletes the audio files |
+
 ## Stages of a voice note (`stages.py`)
 
 | Name                         | Line | What it does                                                                 |
 | ---------------------------- | ---- | ---------------------------------------------------------------------------- |
-| `DOWNLOAD`, `CONVERT`, `TRANSCRIBE`, `REPLY` | 4 | The stage names, in order                                       |
+| `DOWNLOAD`, `MEASURE`, `CONVERT`, `TRANSCRIBE`, `REPLY` | 4 | The stage names, in order                                       |
 | `StageError`                 | 7    | A voice note's failure, named by the stage it happened in; the cause chained |
 | `stage(name)`                | 16   | Context manager that turns a failure inside into a `StageError`              |
 
@@ -73,36 +88,42 @@ Everything shared that already exists. Search here before writing a helper, a co
 
 | Method                                  | Line | What it does                                                    |
 | --------------------------------------- | ---- | --------------------------------------------------------------- |
-| `get_/set_user_language`                | 54   | A sender's language, defaulting to the one of their number |
-| `get_/set_user_transcription`           | 60   | A transcription by the id of a message that shows it |
-| `process_message(message, wa_id)`       | 77   | Handles one message once: filters, the retry guard, then `dispatch`; False while another thread still handles it |
-| `StillHandling`                         | 36   | Raised when a message of the POST is still running elsewhere: the route answers 503 |
-| `dispatch(message, wa_id)`              | 102   | Hands a message, by type, to its `process_*` method             |
-| `transcribe(media_id)`                  | 158  | Download, convert to mp3, transcribe; a failure names its stage |
-| `send_translation_menu(...)`            | 192  | Asks which language to translate into, keeping the transcription |
-| `reply_with(to, reply_to, language, key)` | 117   | Replies with one message of `translations.py` |
-| `answer_context_not_found(...)`         | 121   | Logs and answers a reply whose transcription and voice note are gone |
-| `send_failure(...)`                     | 268  | Best-effort "something went wrong" in the sender's language |
+| `get_/set_user_language`                | 53   | A sender's language, defaulting to the one of their number |
+| `get_/set_user_transcription`           | 59   | A transcription by the id of a message that shows it |
+| `process_message(message, wa_id)`       | 76   | Handles one message once: filters, the retry guard, the rate limit, then `dispatch`; False while another thread still handles it |
+| `within_rate_limit(message, wa_id)`     | 102  | Whether the sender is within the hour's limit; tells them once when not |
+| `StillHandling`                         | 34   | Raised when a message of the POST is still running elsewhere: the route answers 503 |
+| `dispatch(message, wa_id)`              | 114   | Hands a message, by type, to its `process_*` method             |
+| `transcribe(media_id)`                  | 189  | `transcribe_voice_note` with the processor's `WhatsApp` |
+| `answer_too_long(...)`                  | 138  | Logs, reacts ❌ and answers `voice_note_too_long` |
+| `answer_action_failed(...)`             | 144  | A button's failure: `answer_too_long` for a voice note too long, else `action_failed` |
+| `send_translation_menu(...)`            | 208  | Asks which language to translate into, keeping the transcription |
+| `reply_with(to, reply_to, language, key)` | 129   | Replies with one message of `translations.py` |
+| `answer_context_not_found(...)`         | 133   | Logs and answers a reply whose transcription and voice note are gone |
+| `send_failure(...)`                     | 282  | Best-effort "something went wrong" in the sender's language |
 
 ## Constants
 
 | Name                                         | Where                                  | Meaning                                   |
 | -------------------------------------------- | -------------------------------------- | ----------------------------------------- |
-| `PROCESSING_`, `WORKING_`, `DONE_`, `FAILED_REACTION` | `message_processor.py:20`     | The progress emojis                       |
+| `PROCESSING_`, `WORKING_`, `DONE_`, `FAILED_REACTION` | `message_processor.py:21`     | The progress emojis                       |
 | `BUTTONS_BODY_MAX_CHARS`, `BUTTON_TITLE_MAX_CHARS`, `LIST_ROW_TITLE_MAX_CHARS`, `TEXT_BODY_MAX_CHARS` | `whatsapp_messages.py:11` | WhatsApp limits |
 | `META_ERROR_BODY_MAX_CHARS`                  | `whatsapp_errors.py:4`                 | How much of Meta's error to keep          |
 | `FALLBACK_TRANSLATION_LANGUAGE`              | `actions.py:6`                         | Target when the text is already in the default language |
 | `MESSAGES_ENDPOINT`                          | `whatsapp_messages.py:18`              | Graph API endpoint outgoing messages are posted to |
-| `TRANSCRIPTIONS_KEPT`, `HANDLED_MESSAGES_KEPT`, `LANGUAGES_KEPT` | `message_processor.py:28` | How much the process remembers |
-| `IGNORED_TYPES`                              | `message_processor.py:33`              | Message types that get no answer          |
-| `DEBUG_REPLY_PREFIX`                         | `message_processor.py:26`              | Starts every reply on the test route      |
+| `TRANSCRIPTIONS_KEPT`, `HANDLED_MESSAGES_KEPT`, `LANGUAGES_KEPT` | `message_processor.py:26` | How much the process remembers |
+| `MESSAGES_PER_HOUR`, `VOICE_NOTE_MAX_MINUTES` | `limits.py:10`                         | What one sender may cost                  |
+| `SENDERS_KEPT`, `HOUR_SECONDS`               | `limits.py:13`                         | How many senders the rate limit remembers; its window |
+| `FFMPEG_DURATION`, `FFMPEG_TIMEOUT_SECONDS`  | `limits.py:15`                         | Reading a duration from ffmpeg            |
+| `IGNORED_TYPES`                              | `message_processor.py:31`              | Message types that get no answer          |
+| `DEBUG_REPLY_PREFIX`                         | `message_processor.py:24`              | Starts every reply on the test route      |
 | `ACTIONS`                                    | `actions.py:14`                        | The reply buttons, in order               |
 | `REPLY_ID_SEPARATOR`                         | `actions.py:15`                        | Between the parts of a button or row id   |
 | `SIGNATURE_HEADER`, `SIGNATURE_PREFIX`       | `app.py:21`                            | Meta's webhook signature header           |
 | `LOCAL_DEV_TIMEOUT_SECONDS`                  | `app.py:23`                            | How long a forward to the developer's machine may take |
-| `DEFAULT_LANGUAGE`                           | `translations.py:122`                  | `it`                                      |
-| `LANGUAGES`                                  | `translations.py:131`                  | Every supported language, in menu order: its English `name` (for prompts) and its `label` (how it names itself, with a flag) |
-| `COUNTRY_CALLING_CODE_LANGUAGES`             | `translations.py:145`                  | Calling code to language                  |
+| `DEFAULT_LANGUAGE`                           | `translations.py:137`                  | `it`                                      |
+| `LANGUAGES`                                  | `translations.py:146`                  | Every supported language, in menu order: its English `name` (for prompts) and its `label` (how it names itself, with a flag) |
+| `COUNTRY_CALLING_CODE_LANGUAGES`             | `translations.py:160`                  | Calling code to language                  |
 | `TRANSCRIPTION_MODEL`, `CHAT_MODEL`, `CHAT_REASONING_EFFORT` | `openai_wrapper/models.py:6` | OpenAI settings                  |
 | `ISO_CODE_LENGTH`                            | `openai_wrapper/language.py:4`         | Length of an ISO 639-1 code               |
 | `OPENAI_TIMEOUT_SECONDS`, `OPENAI_MAX_RETRIES` | `openai_wrapper/client.py:6`         | How long an OpenAI call may take, and its retries |
@@ -118,7 +139,7 @@ Everything shared that already exists. Search here before writing a helper, a co
   Keys: `unsupported_content`, `changed_language`, `language_not_supported`,
   `header`, `actions_prompt`, `<action>_button`, `<action>_header`, `translate_menu_prompt`,
   `translate_menu_button`, `translate_menu_section`, `choice_not_recognized`, `context_not_found`,
-  `action_failed`.
+  `action_failed`, `too_many_messages`, `voice_note_too_long`.
 - `language_name(iso)` (line 181): the English name of a language, for a prompt.
 - `get_localized_message(iso, key, **kwargs)` (line 186): a string in a language, falling back to
   the default language; raises on an unknown key.
@@ -149,6 +170,6 @@ Everything shared that already exists. Search here before writing a helper, a co
 ## From `whatsapp-wrapper`
 
 `WhatsAppAPI` (send text, reaction, mark as read, get media, and `post_request` for
-the interactive messages it has no method for), `MessageObject` (the base of every outgoing message) and `audio_utilities.convert_audio_to_mp3` (ffmpeg). The
+the interactive messages it has no method for), `MessageObject` (the base of every outgoing message) and `audio_utilities.convert_audio_to_mp3` and `get_ffmpeg_path` (ffmpeg). The
 package is Antonio's (AntonioVentilii/whatsapp-wrapper): a missing WhatsApp feature is added there
 and released, not reimplemented here.

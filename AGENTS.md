@@ -16,10 +16,13 @@ Things that are not obvious from the code:
 - **A merge to `main` is a production deploy.** Heroku deploys `main` once CI is green. There is no
   staging app.
 - **State lives in memory, in one process.** Languages, transcriptions and the ids of handled messages
-  live on `MessageProcessor`, each capped to the most recent (`memory.py`) ([`message_processor.py:41`](./message_processor.py)); the
+  live on `MessageProcessor`, each capped to the most recent (`memory.py`) ([`message_processor.py:39`](./message_processor.py)); the
   [`Procfile`](./Procfile) runs one gunicorn worker with threads so a button tap reaches the process
   that sent the transcription. Never raise the worker count; a restart forgets everything, and the
   buttons survive it by downloading the voice note again.
+- **Each sender has a cost limit.** At most `MESSAGES_PER_HOUR` messages an hour per sender (told once
+  when over, then ignored for the rest of the hour) and voice notes up to `VOICE_NOTE_MAX_MINUTES`,
+  measured with ffmpeg before the transcription is paid for ([`limits.py`](./limits.py)).
 - **The webhook is shared.** Meta can deliver messages for other numbers too: anything whose
   `metadata.phone_number_id` is not `MOBILE_ID` is ignored
   ([`webhook.py:16`](./webhook.py)), and testing mode forwards to the developer's
@@ -54,6 +57,8 @@ The last line regenerates the lock after a change to [`requirements.in`](./requi
 | [`logs.py`](./logs.py)                    | The log lines: one per outcome, senders masked                      |
 | [`webhook.py`](./webhook.py)              | What a webhook POST carries for this bot's number                   |
 | [`memory.py`](./memory.py)                | `Recent` and `Once`: the capped, thread-safe memory of transcriptions and handled messages |
+| [`limits.py`](./limits.py)                | What one sender may cost: 30 messages an hour, voice notes up to 10 minutes |
+| [`transcription.py`](./transcription.py)  | A voice note to text, in stages: download, measure, convert, transcribe |
 | [`translations.py`](./translations.py)    | Every user-facing string in six languages, language detection by number |
 | [`stages.py`](./stages.py)                | A voice note's failure, named by the stage it happened in           |
 | [`whatsapp_errors.py`](./whatsapp_errors.py) | What a WhatsApp call raises, and the handler that keeps Meta's answer |

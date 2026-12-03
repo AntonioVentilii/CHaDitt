@@ -1,17 +1,15 @@
-import contextlib
-import os
 import time
 
 from openai import OpenAIError
-from whatsapp_wrapper.audio_utilities import convert_audio_to_mp3
 
 from actions import action_from_typed_choice, action_title, parse_reply_id, run_action
 from configs import MOBILE_ID
+from limits import VOICE_NOTE_MAX_MINUTES, RateLimit, VoiceNoteTooLong
 from logs import describe, log_outcome, log_statuses, masked, short_id
 from memory import Once, Recent
-from openai_wrapper.audio import speech_to_text
 from openai_wrapper.language import get_intended_language_iso
-from stages import CONVERT, DOWNLOAD, REPLY, TRANSCRIBE, StageError, stage
+from stages import DOWNLOAD, REPLY, StageError, stage
+from transcription import transcribe_voice_note
 from translations import check_supported_language, get_localized_message, language_for_wa_id
 from whatsapp_errors import WHATSAPP_ERRORS
 from webhook import read_webhook
@@ -50,6 +48,7 @@ class MessageProcessor:
         self.user_to_language = Recent(LANGUAGES_KEPT)
         self.transcriptions = Recent(TRANSCRIPTIONS_KEPT)
         self.handled_messages = Once(HANDLED_MESSAGES_KEPT)
+        self.rate_limit = RateLimit()
 
     def set_user_language(self, user_id: str, language: str):
         self.user_to_language.set(user_id, language)
@@ -91,13 +90,26 @@ class MessageProcessor:
             log_outcome(message['type'], message, f'already {claim}', time.monotonic())
             return claim == 'finished'
         try:
-            self.whatsapp.mark_as_read(message['id'])
-            self.dispatch(message, wa_id)
+            if self.within_rate_limit(message, wa_id):
+                self.whatsapp.mark_as_read(message['id'])
+                self.dispatch(message, wa_id)
         except Exception:
             self.handled_messages.release(message['id'])
             raise
         self.handled_messages.finish(message['id'])
         return True
+
+    def within_rate_limit(self, message: dict, wa_id: str) -> bool:
+        """Whether the sender is within MESSAGES_PER_HOUR. The first message over it is told so, the next ones in
+        the hour get nothing: each answer costs, and so would a reply to every one."""
+        state = self.rate_limit.check(wa_id, message['id'])
+        if state == 'allowed':
+            return True
+        log_outcome(message['type'], message, state, time.monotonic())
+        if state == 'limited':
+            self.reply_with(message['from'], message['id'], self.get_user_language(wa_id), 'too_many_messages')
+            self.rate_limit.told(wa_id)
+        return False
 
     def dispatch(self, message: dict, wa_id: str):
         message_type = message['type']
@@ -123,6 +135,21 @@ class MessageProcessor:
         log_outcome(kind, message, 'context not found', started)
         self.reply_with(message['from'], message['id'], language, 'context_not_found')
 
+    def answer_too_long(self, kind: str, message: dict, language: str, started: float, e: VoiceNoteTooLong):
+        """A voice note over VOICE_NOTE_MAX_MINUTES, met on a first transcription or a button's retranscription."""
+        log_outcome(kind, message, 'too long', started, str(e))
+        self.whatsapp.send_reaction(message['from'], message['id'], FAILED_REACTION)
+        self.reply_with(message['from'], message['id'], language, 'voice_note_too_long', minutes=VOICE_NOTE_MAX_MINUTES)
+
+    def answer_action_failed(self, kind: str, message: dict, language: str, started: float, e: Exception):
+        """A button's action failed: a voice note too long is said so, anything else is `action_failed`."""
+        if isinstance(e, VoiceNoteTooLong):
+            self.answer_too_long(kind, message, language, started, e)
+            return
+        log_outcome(kind, message, 'failed', started, describe(e))
+        self.whatsapp.send_reaction(message['from'], message['id'], FAILED_REACTION)
+        self.send_failure(message['from'], message['id'], language)
+
     def process_audio(self, message: dict, wa_id: str):
         recipient_id = message['from']
         message_id = message['id']
@@ -145,6 +172,9 @@ class MessageProcessor:
             with stage(REPLY):
                 answer_ids = self.whatsapp.send_transcription(recipient_id, transcription,
                                                               message_id, language, media_id)
+        except VoiceNoteTooLong as e:
+            self.answer_too_long('audio', message, language, started, e)
+            return
         except StageError as e:
             log_outcome('audio', message, str(e), started, describe(e.__cause__))
             self.whatsapp.send_reaction(recipient_id, message_id, FAILED_REACTION)
@@ -156,21 +186,7 @@ class MessageProcessor:
                     f'{len(transcription)} chars, reply {short_id(answer_ids[-1])}')
 
     def transcribe(self, media_id: str) -> str:
-        """Downloads a voice note from WhatsApp and transcribes it; a failure raises a StageError naming the stage.
-        The audio files are deleted once read: a voice note is not kept on the dyno."""
-        with stage(DOWNLOAD):
-            media_file = self.whatsapp.download_media(media_id)
-        files = [media_file]
-        try:
-            with stage(CONVERT):
-                media_file_mp3 = convert_audio_to_mp3(media_file)
-                files.append(media_file_mp3)
-            with stage(TRANSCRIBE):
-                return speech_to_text(media_file_mp3).strip()
-        finally:
-            for path in files:
-                with contextlib.suppress(OSError):
-                    os.remove(path)
+        return transcribe_voice_note(self.whatsapp, media_id)
 
     def transcribe_again(self, message: dict, wa_id: str, media_id: str, context_id: str) -> str:
         """The transcription of a voice note whose transcription a restart wiped from memory, '' if WhatsApp
@@ -231,9 +247,7 @@ class MessageProcessor:
             self.whatsapp.send_text(recipient_id, f'{title}\n\n{result}', transcription_message_id)
         # The button's boundary: whatever failed (download, ffmpeg, OpenAI, WhatsApp), the user hears about it.
         except Exception as e:  # noqa: BLE001
-            log_outcome(label, message, 'failed', started, describe(e))
-            self.whatsapp.send_reaction(recipient_id, message_id, FAILED_REACTION)
-            self.send_failure(recipient_id, message_id, language)
+            self.answer_action_failed(label, message, language, started, e)
             return
         self.whatsapp.send_reaction(recipient_id, message_id, DONE_REACTION)
         log_outcome(label, message, 'ok', started, f'{len(result)} chars')

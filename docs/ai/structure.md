@@ -1,6 +1,6 @@
 # Structure
 
-A flat Flask app: eleven modules at the root and one package. Gunicorn loads `app:app`.
+A flat Flask app: thirteen modules at the root and one package. Gunicorn loads `app:app`.
 
 ```
 app.py                 Flask app and routes, the signature check, testing mode's forwarding, the test route's
@@ -14,6 +14,8 @@ actions.py             ACTIONS, the button and menu ids (build_reply_id, parse_r
 logs.py                the log lines: log_outcome, log_statuses, masked, short_id, describe
 webhook.py             read_webhook: the messages and statuses of a POST addressed to this bot's number
 memory.py              Recent: a capped, thread-safe map (transcriptions); Once: each message id handled once
+limits.py              what one sender may cost: RateLimit (messages an hour), a voice note's length (ffmpeg)
+transcription.py       transcribe_voice_note: a voice note to text in stages (download, measure, convert, transcribe)
 translations.py        user-facing strings per language, language labels, calling code to language
 stages.py              StageError and stage(): a voice note's failure named by its stage
 whatsapp_errors.py     what a WhatsApp call raises (MetaError, WHATSAPP_ERRORS) and the wrapper's error handler
@@ -34,13 +36,14 @@ app.py ─┬─▶ configs.py
         └─▶ message_processor.py ─┬─▶ whatsapp_messages.py ─▶ actions.py, configs.py, translations.py,
                                   │                           logs.py, whatsapp_errors.py
                                   ├─▶ actions.py ─▶ translations.py, openai_wrapper.chat
-                                  ├─▶ logs.py, memory.py, webhook.py
+                                  ├─▶ logs.py, memory.py, webhook.py, limits.py
+                                  ├─▶ transcription.py ─▶ limits.py, stages.py, openai_wrapper.audio
                                   ├─▶ stages.py
                                   ├─▶ configs.py, translations.py, whatsapp_errors.py
-                                  └─▶ openai_wrapper.{audio,language} ─▶ openai_wrapper.{client,models,prompts}
+                                  └─▶ openai_wrapper.language ─▶ openai_wrapper.{client,models,prompts}
 ```
 
-- `translations.py`, `configs.py`, `logs.py`, `memory.py`, `stages.py`, `webhook.py` and
+- `translations.py`, `configs.py`, `logs.py`, `memory.py`, `limits.py`, `stages.py`, `webhook.py` and
   `whatsapp_errors.py` import nothing from the project.
 - `openai_wrapper/` knows nothing about WhatsApp or `translations.py`: it takes text and plain
   language names and returns text. Keep it that way, so it can be reused or tested alone.

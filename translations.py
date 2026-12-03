@@ -19,6 +19,8 @@ localized_messages = {
         "choice_not_recognized": "Choice not recognized. Tap one of the buttons under the transcription.",
         "context_not_found": "It seems I forgot already about that message. Please send it again.",
         "action_failed": "Sorry, something went wrong. Please try again in a moment.",
+        "too_many_messages": "You have sent a lot of messages in the last hour. I will answer again in a little while.",
+        "voice_note_too_long": "This voice note is too long: I can transcribe up to {minutes} minutes.",
     },
     "it": {
         "unsupported_content": "Mi dispiace, posso elaborare solo messaggi vocali.",
@@ -38,6 +40,8 @@ localized_messages = {
         "choice_not_recognized": "Scelta non riconosciuta. Tocca uno dei bottoni sotto la trascrizione.",
         "context_not_found": "Sembra che abbia già dimenticato quel messaggio. Per favore invialo di nuovo.",
         "action_failed": "Mi dispiace, qualcosa è andato storto. Riprova tra poco.",
+        "too_many_messages": "Hai mandato molti messaggi nell'ultima ora. Ti risponderò di nuovo tra un po'.",
+        "voice_note_too_long": "Questo vocale è troppo lungo: posso trascrivere fino a {minutes} minuti.",
     },
     "es": {
         "unsupported_content": "Lo siento, solo puedo procesar mensajes de voz.",
@@ -57,6 +61,9 @@ localized_messages = {
         "choice_not_recognized": "Opción no reconocida. Toca uno de los botones debajo de la transcripción.",
         "context_not_found": "Parece que ya olvidé ese mensaje. Por favor envíalo de nuevo.",
         "action_failed": "Lo siento, algo salió mal. Inténtalo de nuevo en un momento.",
+        "too_many_messages": "Has enviado muchos mensajes en la última hora. "
+                             "Te responderé de nuevo dentro de un rato.",
+        "voice_note_too_long": "Esta nota de voz es demasiado larga: puedo transcribir hasta {minutes} minutos.",
     },
     "pt": {
         "unsupported_content": "Desculpe, só consigo processar mensagens de voz.",
@@ -76,6 +83,8 @@ localized_messages = {
         "choice_not_recognized": "Escolha não reconhecida. Toque em um dos botões abaixo da transcrição.",
         "context_not_found": "Parece que já esqueci daquela mensagem. Por favor, envie-a novamente.",
         "action_failed": "Desculpe, algo deu errado. Tente de novo daqui a pouco.",
+        "too_many_messages": "Você enviou muitas mensagens na última hora. Volto a responder daqui a pouco.",
+        "voice_note_too_long": "Este áudio é longo demais: consigo transcrever até {minutes} minutos.",
     },
     "fr": {
         "unsupported_content": "Désolé, je ne peux traiter que les messages vocaux.",
@@ -95,6 +104,9 @@ localized_messages = {
         "choice_not_recognized": "Choix non reconnu. Touchez l'un des boutons sous la transcription.",
         "context_not_found": "Il semble que j'ai déjà oublié ce message. Veuillez le renvoyer.",
         "action_failed": "Désolé, quelque chose s'est mal passé. Réessayez dans un instant.",
+        "too_many_messages": "Vous avez envoyé beaucoup de messages au cours de la dernière heure. "
+                             "Je vous répondrai à nouveau d'ici peu.",
+        "voice_note_too_long": "Ce message vocal est trop long : je peux transcrire jusqu'à {minutes} minutes.",
     },
     "de": {
         "unsupported_content": "Entschuldigung, ich kann nur Sprachnachrichten verarbeiten.",
@@ -116,6 +128,9 @@ localized_messages = {
         "context_not_found": "Es scheint, als hätte ich diese Nachricht bereits vergessen. Bitte senden Sie sie "
                              "erneut.",
         "action_failed": "Entschuldigung, etwas ist schiefgelaufen. Bitte versuchen Sie es gleich noch einmal.",
+        "too_many_messages": "Sie haben in der letzten Stunde viele Nachrichten gesendet. "
+                             "Ich antworte Ihnen in Kürze wieder.",
+        "voice_note_too_long": "Diese Sprachnachricht ist zu lang: Ich kann bis zu {minutes} Minuten transkribieren.",
     },
 }
 

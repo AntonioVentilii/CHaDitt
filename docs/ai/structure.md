@@ -32,8 +32,9 @@ scripts/               shell scripts for Heroku testing mode and ngrok, run from
 ```
 app.py ─┬─▶ configs.py
         └─▶ message_processor.py ─┬─▶ whatsapp_messages.py ─▶ actions.py, configs.py, translations.py,
-                                  │                           logs.py, whatsapp_errors.py
-                                  ├─▶ actions.py ─▶ translations.py, openai_wrapper.chat
+                                  │                           logs.py, text_format.py, whatsapp_errors.py
+                                  ├─▶ actions.py ─▶ translations.py, text_format.py, openai_wrapper.chat
+                                  ├─▶ text_format.py
                                   ├─▶ logs.py, memory.py, webhook.py
                                   ├─▶ stages.py
                                   ├─▶ configs.py, translations.py, whatsapp_errors.py

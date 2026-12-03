@@ -1,6 +1,7 @@
 import unittest
 from unittest import mock
 
+import actions
 from actions import (ACTIONS, FALLBACK_TRANSLATION_LANGUAGE, TRANSLATE, action_from_typed_choice, action_title,
                      needs_target, parse_reply_id, run_action, translation_languages)
 from configs import env_flag
@@ -60,6 +61,17 @@ class ActionsTest(unittest.TestCase):
         self.assertTrue(needs_target(TRANSLATE, None))
         self.assertFalse(needs_target(TRANSLATE, 'fr'))
         self.assertFalse(needs_target('summarize', None))
+
+    def test_each_action_runs_its_openai_call_on_the_text(self):
+        for action, function in (('correct', 'correct_text'), ('summarize', 'summarize_text')):
+            with mock.patch.object(actions, function, return_value='done') as call:
+                self.assertEqual(run_action(action, 'testo', 'fr'), 'done')
+            call.assert_called_once_with('testo')
+
+    def test_translate_passes_the_target_and_the_fallback(self):
+        with mock.patch.object(actions, 'translate_text', return_value='done') as call:
+            self.assertEqual(run_action(TRANSLATE, 'testo', 'fr'), 'done')
+        call.assert_called_once_with('testo', *translation_languages('fr'))
 
     def test_an_unknown_action_raises(self):
         with self.assertRaises(ValueError):

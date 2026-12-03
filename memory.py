@@ -11,28 +11,43 @@ class Recent:
         self.items = OrderedDict()
         self.lock = threading.Lock()
 
-    def _put(self, key, value):
-        self.items[key] = value
-        self.items.move_to_end(key)
-        while len(self.items) > self.size:
-            self.items.popitem(last=False)
-
     def set(self, key, value):
         with self.lock:
-            self._put(key, value)
+            self.items[key] = value
+            self.items.move_to_end(key)
+            while len(self.items) > self.size:
+                self.items.popitem(last=False)
 
     def get(self, key, default=None):
         with self.lock:
             return self.items.get(key, default)
 
-    def claim(self, key) -> bool:
-        """Takes `key` if no thread holds it yet: True for the one caller that got it."""
+
+class Once:
+    """The keys being handled and the `size` handled most recently, so each is handled by one thread, once. A key
+    being handled is never forgotten, however many others come after it; only finished ones are capped."""
+
+    def __init__(self, size: int):
+        self.running = set()
+        self.finished = Recent(size)
+        self.lock = threading.Lock()
+
+    def claim(self, key) -> str:
+        """'claimed' for the one caller that may handle `key` now; else 'running' or 'finished'."""
         with self.lock:
-            if key in self.items:
-                return False
-            self._put(key, True)
-            return True
+            if key in self.running:
+                return 'running'
+            if self.finished.get(key):
+                return 'finished'
+            self.running.add(key)
+            return 'claimed'
+
+    def finish(self, key):
+        with self.lock:
+            self.running.discard(key)
+            self.finished.set(key, True)
 
     def release(self, key):
+        """Lets `key` go unhandled, so the next claim takes it again."""
         with self.lock:
-            self.items.pop(key, None)
+            self.running.discard(key)

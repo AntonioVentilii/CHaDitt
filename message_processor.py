@@ -8,7 +8,7 @@ from whatsapp_wrapper.audio_utilities import convert_audio_to_mp3
 from actions import action_from_typed_choice, action_title, parse_reply_id, run_action
 from configs import MOBILE_ID
 from logs import describe, log_outcome, log_statuses, masked, short_id
-from memory import Recent
+from memory import Once, Recent
 from openai_wrapper.audio import speech_to_text
 from openai_wrapper.language import get_intended_language_iso
 from stages import StageError, stage
@@ -31,6 +31,11 @@ HANDLED_MESSAGES_KEPT = 5000
 IGNORED_TYPES = ('reaction', 'system')
 
 
+class StillHandling(Exception):
+    """A message of the POST is still being handled by another thread, whose outcome is not known yet: the webhook
+    answers 503 and Meta tries again later."""
+
+
 class MessageProcessor:
     def __init__(self, reply_prefix: str = '', only_senders: list[str] | None = None):
         """`reply_prefix` starts every text reply; `only_senders`, when given, are the only senders answered. The
@@ -43,7 +48,7 @@ class MessageProcessor:
         # most recent are kept; a button on a forgotten transcription has the voice note transcribed again.
         self.user_to_language = {}
         self.transcriptions = Recent(TRANSCRIPTIONS_KEPT)
-        self.handled_messages = Recent(HANDLED_MESSAGES_KEPT)
+        self.handled_messages = Once(HANDLED_MESSAGES_KEPT)
 
     def set_user_language(self, user_id: str, language: str):
         self.user_to_language[user_id] = language
@@ -63,33 +68,38 @@ class MessageProcessor:
         if others:
             print(f"Ignoring {others} change(s) not addressed to this bot's phone number")
         log_statuses(statuses)
-        for message, wa_id in messages:
-            self.process_message(message, wa_id)
+        still_running = [message['id'] for message, wa_id in messages if not self.process_message(message, wa_id)]
+        if still_running:
+            raise StillHandling(still_running)
         return {'success': True}
 
-    def process_message(self, message: dict, wa_id: str):
-        """Handles one incoming message once. Meta sends a message again when it got no 200 in time (Heroku's router
-        gives up after 30 s while the thread goes on): a message already taken is skipped, and one whose handling
-        raised is let go, so the retry handles it."""
+    def process_message(self, message: dict, wa_id: str) -> bool:
+        """Handles one incoming message once; False while another thread is still handling it. Meta sends a message
+        again when it got no 200 in time (Heroku's router gives up after 30 s while the thread goes on). A message
+        already handled is skipped; one still running makes the webhook answer 503, so Meta tries again later and
+        learns of a failure; one whose handling raised is let go, so the retry handles it."""
         sender = message['from']
         if self.only_senders is not None and sender not in self.only_senders:
             print(f"User {masked(sender)} is not among the senders this processor answers. Ignoring message.")
-            return
+            return True
         if self.whatsapp.is_banned(sender):
             print(f"User {masked(sender)} is banned. Ignoring message.")
-            return
+            return True
         if message['type'] in IGNORED_TYPES:
             log_outcome(message['type'], message, 'ignored', time.monotonic())
-            return
-        if not self.handled_messages.claim(message['id']):
-            log_outcome(message['type'], message, 'already handled', time.monotonic())
-            return
+            return True
+        claim = self.handled_messages.claim(message['id'])
+        if claim != 'claimed':
+            log_outcome(message['type'], message, f'already {claim}', time.monotonic())
+            return claim == 'finished'
         try:
             self.whatsapp.mark_as_read(message['id'])
             self.dispatch(message, wa_id)
         except Exception:
             self.handled_messages.release(message['id'])
             raise
+        self.handled_messages.finish(message['id'])
+        return True
 
     def dispatch(self, message: dict, wa_id: str):
         message_type = message['type']

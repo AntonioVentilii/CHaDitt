@@ -2,7 +2,7 @@ import unittest
 from unittest import mock
 
 import message_processor as mp
-from memory import Recent
+from memory import Once, Recent
 from webhook import read_webhook
 
 
@@ -44,12 +44,25 @@ class RecentTest(unittest.TestCase):
         self.assertIsNone(recent.get('a'))
         self.assertEqual((recent.get('b'), recent.get('c')), ('B', 'C'))
 
+
+class OnceTest(unittest.TestCase):
     def test_a_key_is_claimed_once_until_released(self):
-        recent = Recent(10)
-        self.assertTrue(recent.claim('m1'))
-        self.assertFalse(recent.claim('m1'))
-        recent.release('m1')
-        self.assertTrue(recent.claim('m1'))
+        once = Once(10)
+        self.assertEqual(once.claim('m1'), 'claimed')
+        self.assertEqual(once.claim('m1'), 'running')
+        once.release('m1')
+        self.assertEqual(once.claim('m1'), 'claimed')
+        once.finish('m1')
+        self.assertEqual(once.claim('m1'), 'finished')
+
+    def test_a_running_key_is_never_forgotten(self):
+        once = Once(2)
+        once.claim('m1')
+        for key in 'abcde':
+            once.claim(key)
+            once.finish(key)
+        self.assertEqual(once.claim('m1'), 'running')
+        self.assertEqual(once.claim('a'), 'claimed')
 
 
 class ProcessMessageTest(unittest.TestCase):
@@ -71,6 +84,17 @@ class ProcessMessageTest(unittest.TestCase):
                 self.processor.process_message(self.message, '39123')
             self.processor.process_message(self.message, '39123')
         self.assertEqual(dispatch.call_count, 2)
+
+    def test_a_retry_while_the_first_runs_is_answered_503_until_it_ends(self):
+        self.processor.handled_messages.claim(self.message['id'])
+        data = {'entry': [{'changes': [{'value': {'metadata': {'phone_number_id': mp.MOBILE_ID},
+                                                  'messages': [self.message]}}]}]}
+        with mock.patch.object(self.processor, 'dispatch') as dispatch:
+            with self.assertRaises(mp.StillHandling):
+                self.processor.process_webhook_post_request(data)
+            self.processor.handled_messages.release(self.message['id'])
+            self.assertEqual(self.processor.process_webhook_post_request(data), {'success': True})
+        dispatch.assert_called_once()
 
     def test_a_reaction_gets_no_answer(self):
         reaction = {'id': 'wamid.2', 'from': '39123', 'type': 'reaction', 'reaction': {'emoji': '👍'}}

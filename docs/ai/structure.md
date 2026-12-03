@@ -11,7 +11,7 @@ whatsapp_messages.py   WhatsApp: everything the bot sends (text, reactions, butt
 actions.py             ACTIONS, the button and menu ids (parse_reply_id), run_action
 logs.py                the log lines: log_outcome, log_statuses, masked, short_id, describe
 webhook.py             read_webhook: the messages and statuses of a POST addressed to this bot's number
-memory.py              Recent: a capped, thread-safe map (transcriptions, handled message ids)
+memory.py              Recent: a capped, thread-safe map (transcriptions); Once: each message id handled once
 translations.py        user-facing strings per language, language labels, calling code to language
 stages.py              StageError and stage(): a voice note's failure named by its stage
 whatsapp_errors.py     what a WhatsApp call raises (MetaError, WHATSAPP_ERRORS) and the wrapper's error handler

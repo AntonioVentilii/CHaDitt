@@ -112,6 +112,12 @@ class WebhookSignatureTest(WebhookTestCase):
         self.process.assert_called_once()
 
 
+    def test_a_message_still_being_handled_is_answered_503(self):
+        self.process.side_effect = app.StillHandling(['wamid.1'])
+        response = self.post('/webhook', {'X-Hub-Signature-256': signature(BODY)})
+        self.assertEqual(response.status_code, 503)
+
+
 class TestWebhookRouteTest(WebhookTestCase):
     def test_closed_unless_enabled(self):
         with mock.patch.object(app, 'TEST_WEBHOOK_ENABLED', False):

@@ -43,13 +43,14 @@ Everything shared that already exists. Search here before writing a helper, a co
 | Name                         | Line | What it does                                                                 |
 | ---------------------------- | ---- | ---------------------------------------------------------------------------- |
 | `sender_wa_id(message, contacts)` | 1 | The sender's WhatsApp id: Meta's one contact, else the message's `from` |
-| `read_webhook(data, mobile_id)` | 8 | Messages and statuses of a POST for this number, and how many changes were not |
+| `read_webhook(data, mobile_id)` | 8 | The messages and statuses of a POST for this number, and how many of its changes were addressed to another phone number |
 
 ## Memory (`memory.py`)
 
 | Name                         | Line | What it does                                                                 |
 | ---------------------------- | ---- | ---------------------------------------------------------------------------- |
-| `Recent(size)`               | 5    | A capped, thread-safe map: `set`, `get`, and `claim`/`release` for one thread at a time |
+| `Recent(size)`               | 5    | A capped, thread-safe map: `set` and `get`, keeping the `size` most recent keys |
+| `Once(size)`                 | 26   | Each key handled by one thread, once: `claim` ('claimed', 'running' or 'finished'), `finish`, `release`; running keys are never forgotten |
 
 ## Stages of a voice note (`stages.py`)
 
@@ -70,16 +71,17 @@ Everything shared that already exists. Search here before writing a helper, a co
 
 | Method                                  | Line | What it does                                                    |
 | --------------------------------------- | ---- | --------------------------------------------------------------- |
-| `get_/set_user_language`                | 48   | A sender's language, defaulting to the one of their number |
-| `get_/set_user_transcription`           | 54   | A transcription by the id of a message that shows it |
-| `process_message(message, wa_id)`       | 70   | Handles one message once: filters, the retry guard, then `dispatch` |
-| `dispatch(message, wa_id)`              | 94   | Hands a message, by type, to its `process_*` method             |
-| `transcribe(media_id)`                  | 148  | Download, convert to mp3, transcribe; a failure names its stage |
-| `send_translation_menu(...)`            | 182  | Asks which language to translate into, keeping the transcription |
-| `prefixed(text)`                        | 109   | A text reply with the processor's `reply_prefix` (the test route's) |
-| `reply_with(to, reply_to, language, key)` | 112   | Replies with one message of `translations.py`, prefixed |
-| `answer_context_not_found(...)`         | 116   | Logs and answers a reply whose transcription and voice note are gone |
-| `send_failure(...)`                     | 258  | Best-effort "something went wrong" in the sender's language |
+| `get_/set_user_language`                | 53   | A sender's language, defaulting to the one of their number |
+| `get_/set_user_transcription`           | 59   | A transcription by the id of a message that shows it |
+| `process_message(message, wa_id)`       | 76   | Handles one message once: filters, the retry guard, then `dispatch`; False while another thread still handles it |
+| `StillHandling`                         | 34   | Raised when a message of the POST is still running elsewhere: the route answers 503 |
+| `dispatch(message, wa_id)`              | 104   | Hands a message, by type, to its `process_*` method             |
+| `transcribe(media_id)`                  | 158  | Download, convert to mp3, transcribe; a failure names its stage |
+| `send_translation_menu(...)`            | 192  | Asks which language to translate into, keeping the transcription |
+| `prefixed(text)`                        | 119   | A text reply with the processor's `reply_prefix` (the test route's) |
+| `reply_with(to, reply_to, language, key)` | 122   | Replies with one message of `translations.py`, prefixed |
+| `answer_context_not_found(...)`         | 126   | Logs and answers a reply whose transcription and voice note are gone |
+| `send_failure(...)`                     | 268  | Best-effort "something went wrong" in the sender's language |
 
 ## Constants
 

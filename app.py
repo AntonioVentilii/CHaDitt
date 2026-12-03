@@ -8,7 +8,7 @@ from flask import Flask, abort, jsonify, request
 
 from configs import (APP_SECRET, DEBUG_CHAT_IDS, IS_TESTING, LOCAL_DEV_URL, MOBILE_ID, TEST_WEBHOOK_ENABLED,
                      WEBHOOK_VERIFY_TOKEN)
-from message_processor import DEBUG_REPLY_PREFIX, MessageProcessor
+from message_processor import DEBUG_REPLY_PREFIX, MessageProcessor, StillHandling
 
 app = Flask(__name__)
 
@@ -70,6 +70,12 @@ def has_valid_signature(req) -> bool:
 def require_valid_signature(req):
     if not has_valid_signature(req):
         abort(401)
+
+
+@app.errorhandler(StillHandling)
+def still_handling(e: StillHandling):
+    # Not a 200: if the thread still handling the message fails, Meta's next try handles it.
+    return f'Still handling {len(e.args[0])} message(s)', 503
 
 
 @app.route('/')

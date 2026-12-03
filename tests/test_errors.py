@@ -41,7 +41,7 @@ class LanguageDetectionFailureTest(unittest.TestCase):
         message = {'from': '39123', 'id': 'wamid.1', 'text': {'body': 'english please'}}
         with mock.patch.object(mp, 'get_intended_language_iso', side_effect=OpenAIError('down')), \
                 mock.patch.object(processor, 'send_failure') as send_failure:
-            processor.process_text(message, '39123', False)
+            processor.process_text(message, '39123')
         send_failure.assert_called_once_with('39123', 'wamid.1', 'it')
 
 

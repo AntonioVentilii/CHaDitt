@@ -11,7 +11,7 @@ To add or replace one (PR #13 added the buttons, PR #10 the translation menu):
 
 1. Write the OpenAI function in `openai_wrapper/chat.py` on top of `simple_query`, with a prompt that
    keeps the text's language and asks for the result only.
-2. Route it in `run_action` ([`message_processor.py:95`](../../../message_processor.py)).
+2. Route it in `run_action` ([`message_processor.py:99`](../../../message_processor.py)).
 3. Add `<action>_button` and `<action>_header` to every language in `translations.py`
    ([add-message-or-language.md](./add-message-or-language.md)).
 4. Add the name to `ACTIONS`. Ids stay `'<action>:<media id>'`; if the action needs a parameter, add

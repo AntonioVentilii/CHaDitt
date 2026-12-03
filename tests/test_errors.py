@@ -18,21 +18,22 @@ class MetaErrorTest(unittest.TestCase):
 class SideCallsTest(unittest.TestCase):
     def setUp(self):
         self.processor = mp.MessageProcessor()
-        self.processor.wa = mock.Mock()
+        self.whatsapp = self.processor.whatsapp
+        self.whatsapp.wa = mock.Mock()
 
     def test_whatsapp_errors_are_logged_not_raised(self):
         for error in (MetaError('refused'), requests.ConnectionError('down')):
-            self.processor.wa.send_reaction.side_effect = error
-            self.processor.wa.mark_as_read.side_effect = error
-            self.processor.wa.send_text.side_effect = error
-            self.processor.send_reaction('39123', 'wamid.1', mp.DONE_REACTION)
-            self.processor.mark_as_read('wamid.1')
+            self.whatsapp.wa.send_reaction.side_effect = error
+            self.whatsapp.wa.mark_as_read.side_effect = error
+            self.whatsapp.wa.send_text.side_effect = error
+            self.whatsapp.send_reaction('39123', 'wamid.1', mp.DONE_REACTION)
+            self.whatsapp.mark_as_read('wamid.1')
             self.processor.send_failure('39123', 'wamid.1', 'it')
 
     def test_a_bug_is_not_swallowed(self):
-        self.processor.wa.send_reaction.side_effect = TypeError('bug')
+        self.whatsapp.wa.send_reaction.side_effect = TypeError('bug')
         with self.assertRaises(TypeError):
-            self.processor.send_reaction('39123', 'wamid.1', mp.DONE_REACTION)
+            self.whatsapp.send_reaction('39123', 'wamid.1', mp.DONE_REACTION)
 
 
 class LanguageDetectionFailureTest(unittest.TestCase):

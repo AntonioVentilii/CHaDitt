@@ -123,7 +123,7 @@ class TestWebhookRouteTest(WebhookTestCase):
 
     def test_test_processor_marks_the_failure_reply_too(self):
         test_processor = app.test_message_processor()
-        with mock.patch.object(test_processor, 'send_text') as send_text:
+        with mock.patch.object(test_processor.whatsapp, 'send_text') as send_text:
             test_processor.send_failure('39123', 'wamid.1', 'it')
         self.assertTrue(send_text.call_args.args[1].startswith('*DEBUG*: '))
 

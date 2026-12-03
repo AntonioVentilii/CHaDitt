@@ -1,7 +1,9 @@
 import unittest
 
-from message_processor import ACTIONS, action_from_typed_choice, masked, parse_reply_id, short_id, split_text
+from actions import ACTIONS, action_from_typed_choice, parse_reply_id
+from logs import masked, short_id
 from translations import DEFAULT_LANGUAGE, language_for_wa_id
+from whatsapp_messages import split_text
 
 
 class SplitTextTest(unittest.TestCase):

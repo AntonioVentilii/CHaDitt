@@ -40,7 +40,7 @@ production.
 
 Two jobs:
 
-- `smoke-test`: install the lock, `import app`, convert a voice note, run the unit tests
+- `smoke-test`: install the lock, `import app`, measure and convert a voice note, run the unit tests
   ([`testing.md`](./testing.md)).
 - `quality-gate`: the mechanical limits below.
 

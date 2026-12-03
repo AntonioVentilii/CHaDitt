@@ -23,6 +23,10 @@ class Recent:
             return self.items.get(key, default)
 
 
+# What Once.claim answers: the caller may handle the key now, another thread is handling it, or it was handled.
+CLAIMED, RUNNING, FINISHED = 'claimed', 'running', 'finished'
+
+
 class Once:
     """The keys being handled and the `size` handled most recently, so each is handled by one thread, once. A key
     being handled is never forgotten, however many others come after it; only finished ones are capped."""
@@ -33,14 +37,14 @@ class Once:
         self.lock = threading.Lock()
 
     def claim(self, key) -> str:
-        """'claimed' for the one caller that may handle `key` now; else 'running' or 'finished'."""
+        """CLAIMED for the one caller that may handle `key` now; else RUNNING or FINISHED."""
         with self.lock:
             if key in self.running:
-                return 'running'
+                return RUNNING
             if self.finished.get(key):
-                return 'finished'
+                return FINISHED
             self.running.add(key)
-            return 'claimed'
+            return CLAIMED
 
     def finish(self, key):
         with self.lock:

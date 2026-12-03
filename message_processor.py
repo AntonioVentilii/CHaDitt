@@ -5,13 +5,14 @@ import time
 from openai import OpenAIError
 from whatsapp_wrapper.audio_utilities import convert_audio_to_mp3
 
-from actions import action_from_typed_choice, action_title, parse_reply_id, run_action
+from actions import action_from_typed_choice, action_title, needs_target, parse_reply_id, run_action
 from configs import MOBILE_ID
 from logs import describe, log_outcome, log_statuses, masked, short_id
-from memory import Once, Recent
+from memory import CLAIMED, FINISHED, Once, Recent
 from openai_wrapper.audio import speech_to_text
 from openai_wrapper.language import get_intended_language_iso
 from stages import StageError, stage
+from text_format import titled
 from translations import check_supported_language, get_localized_message, language_for_wa_id
 from whatsapp_errors import WHATSAPP_ERRORS
 from webhook import read_webhook
@@ -89,9 +90,9 @@ class MessageProcessor:
             log_outcome(message['type'], message, 'ignored', time.monotonic())
             return True
         claim = self.handled_messages.claim(message['id'])
-        if claim != 'claimed':
+        if claim != CLAIMED:
             log_outcome(message['type'], message, f'already {claim}', time.monotonic())
-            return claim == 'finished'
+            return claim == FINISHED
         try:
             self.whatsapp.mark_as_read(message['id'])
             self.dispatch(message, wa_id)
@@ -212,7 +213,7 @@ class MessageProcessor:
         if not transcription and not (media_id and context_id):
             self.answer_context_not_found(action, message, language, started)
             return
-        if action == 'translate' and target is None:
+        if needs_target(action, target):
             self.send_translation_menu(message, wa_id, media_id, language)
             log_outcome(action, message, 'menu', started)
             return
@@ -228,7 +229,7 @@ class MessageProcessor:
                 return
             result = run_action(action, transcription, target or language)
             title = action_title(action, target, language)
-            self.whatsapp.send_text(recipient_id, self.prefixed(f'{title}\n\n{result}'), transcription_message_id)
+            self.whatsapp.send_text(recipient_id, self.prefixed(titled(title, result)), transcription_message_id)
         # The button's boundary: whatever failed (download, ffmpeg, OpenAI, WhatsApp), the user hears about it.
         except Exception as e:  # noqa: BLE001
             log_outcome(label, message, 'failed', started, describe(e))
@@ -239,22 +240,32 @@ class MessageProcessor:
         log_outcome(label, message, 'ok', started, f'{len(result)} chars')
 
     def process_text(self, message: dict, wa_id: str):
+        """A text in reply to a transcription picks an action; any other text asks for a language."""
+        if message.get('context', {}).get('id'):
+            self.process_typed_choice(message, wa_id)
+        else:
+            self.process_language_request(message, wa_id)
+
+    def process_typed_choice(self, message: dict, wa_id: str):
+        """A typed 1, 2 or 3 in reply to a transcription runs that action, which logs the outcome."""
+        started = time.monotonic()
+        log_outcome('text', message, 'received', started)
+        action = action_from_typed_choice(message['text']['body'])
+        if action:
+            self.process_action(message, wa_id, action)
+            return
+        log_outcome('text', message, 'choice not recognized', started)
+        self.reply_with(message['from'], message['id'], self.get_user_language(wa_id), 'choice_not_recognized')
+
+    def process_language_request(self, message: dict, wa_id: str):
+        """Sets the sender's language to the one their text asks for, if it is supported, and says so."""
         recipient_id = message['from']
         message_id = message['id']
         language = self.get_user_language(wa_id)
         started = time.monotonic()
-        incoming_msg = message['text']['body']
         log_outcome('text', message, 'received', started)
-        if message.get('context', {}).get('id'):
-            action = action_from_typed_choice(incoming_msg)
-            if action:
-                self.process_action(message, wa_id, action)
-                return
-            log_outcome('text', message, 'choice not recognized', started)
-            self.reply_with(recipient_id, message_id, language, 'choice_not_recognized')
-            return
         try:
-            iso_code = get_intended_language_iso(incoming_msg)
+            iso_code = get_intended_language_iso(message['text']['body'])
         except OpenAIError as e:
             log_outcome('text', message, 'failed at language', started, describe(e))
             self.send_failure(recipient_id, message_id, language)

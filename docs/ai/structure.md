@@ -1,6 +1,6 @@
 # Structure
 
-A flat Flask app: eleven modules at the root and one package. Gunicorn loads `app:app`.
+A flat Flask app: twelve modules at the root and one package. Gunicorn loads `app:app`.
 
 ```
 app.py                 Flask app and routes; nothing else
@@ -8,7 +8,9 @@ configs.py             every environment variable, read once (WhatsApp, webhook,
 message_processor.py   MessageProcessor: webhook routing, the process_* handlers, in-memory state
 whatsapp_messages.py   WhatsApp: everything the bot sends (text, reactions, buttons, the language menu),
                        its limits, and split_text
-actions.py             ACTIONS, the button and menu ids (parse_reply_id), run_action
+actions.py             ACTIONS and their OpenAI calls (ACTION_FUNCTIONS), the button and menu ids (parse_reply_id),
+                       run_action, needs_target
+text_format.py         WhatsApp's markup: bold, and a title over a body (titled)
 logs.py                the log lines: log_outcome, log_statuses, masked, short_id, describe
 webhook.py             read_webhook: the messages and statuses of a POST addressed to this bot's number
 memory.py              Recent: a capped, thread-safe map (transcriptions); Once: each message id handled once
@@ -35,10 +37,10 @@ app.py ─┬─▶ configs.py
                                   ├─▶ logs.py, memory.py, webhook.py
                                   ├─▶ stages.py
                                   ├─▶ configs.py, translations.py, whatsapp_errors.py
-                                  └─▶ openai_wrapper.{audio,language} ─▶ openai_wrapper.{client,models,prompts}
+                                  └─▶ openai_wrapper.{audio,language} ─▶ openai_wrapper.{client,models,prompts,chat}
 ```
 
-- `translations.py`, `configs.py`, `logs.py`, `memory.py`, `stages.py`, `webhook.py` and
+- `translations.py`, `configs.py`, `logs.py`, `memory.py`, `stages.py`, `text_format.py`, `webhook.py` and
   `whatsapp_errors.py` import nothing from the project.
 - `openai_wrapper/` knows nothing about WhatsApp or `translations.py`: it takes text and plain
   language names and returns text. Keep it that way, so it can be reused or tested alone.

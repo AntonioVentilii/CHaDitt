@@ -16,7 +16,7 @@ Things that are not obvious from the code:
 - **A merge to `main` is a production deploy.** Heroku deploys `main` once CI is green. There is no
   staging app.
 - **State lives in memory, in one process.** Languages, transcriptions and the ids of handled messages
-  live on `MessageProcessor`, the last two capped to the most recent (`memory.py`) ([`message_processor.py:39`](./message_processor.py)); the
+  live on `MessageProcessor`, the last two capped to the most recent (`memory.py`) ([`message_processor.py:40`](./message_processor.py)); the
   [`Procfile`](./Procfile) runs one gunicorn worker with threads so a button tap reaches the process
   that sent the transcription. Never raise the worker count; a restart forgets everything, and the
   buttons survive it by downloading the voice note again.
@@ -48,6 +48,7 @@ The last line regenerates the lock after a change to [`requirements.in`](./requi
 | [`message_processor.py`](./message_processor.py) | What a webhook triggers: routing, the `process_*` handlers, state |
 | [`whatsapp_messages.py`](./whatsapp_messages.py) | Everything the bot sends to WhatsApp, and WhatsApp's limits |
 | [`actions.py`](./actions.py)              | The three actions, their button and menu ids, and what runs them    |
+| [`text_format.py`](./text_format.py)      | WhatsApp's markup: bold, and a title over a body                    |
 | [`logs.py`](./logs.py)                    | The log lines: one per outcome, senders masked                      |
 | [`webhook.py`](./webhook.py)              | What a webhook POST carries for this bot's number                   |
 | [`memory.py`](./memory.py)                | `Recent` and `Once`: the capped, thread-safe memory of transcriptions and handled messages |

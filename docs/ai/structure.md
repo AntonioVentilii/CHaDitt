@@ -20,9 +20,10 @@ scripts/               shell scripts for Heroku testing mode and ngrok, run from
 ## Direction of imports
 
 ```
-app.py ─▶ message_processor.py ─▶ configs.py
-                               ├─▶ translations.py
-                               └─▶ openai_wrapper.{audio,chat,language} ─▶ openai_wrapper.{models,prompts}
+app.py ─┬─▶ configs.py
+        └─▶ message_processor.py ─▶ configs.py
+                                 ├─▶ translations.py
+                                 └─▶ openai_wrapper.{audio,chat,language} ─▶ openai_wrapper.{models,prompts}
 ```
 
 - `translations.py` and `configs.py` import nothing from the project.

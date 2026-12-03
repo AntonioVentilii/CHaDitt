@@ -25,7 +25,7 @@ Read freely; change only when the task asks for it.
 | `.github/workflows/**`                 | The smoke test and the quality gate both block the production deploy.                    |
 | `ruff.toml`, `.jscpd.json`, `requirements-dev.txt` | The quality gate's limits: they only get stricter (`pr-and-ci.md`).            |
 | `scripts/**`                           | They change config on the production Heroku app.                                          |
-| `.env.template`                        | The variables a local run needs; keep it in step with `configs.py` and `app.py`. `IS_TESTING` and `LOCAL_DEV_URL` are left out: only `scripts/` sets them, on Heroku. |
+| `.env.template`                        | The variables a local run needs; keep it in step with `configs.py`. `IS_TESTING` and `LOCAL_DEV_URL` are left out: only `scripts/` sets them, on Heroku. |
 | `LICENSE`                              | Not open source; never change it.                                                          |
 
 ## What an agent may do without asking

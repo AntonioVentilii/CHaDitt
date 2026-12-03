@@ -1,31 +1,19 @@
 import functools
 import hashlib
 import hmac
-import os
 import threading
 
 import requests
-from dotenv import load_dotenv
 from flask import Flask, abort, jsonify, request
 
-from configs import DEBUG_CHAT_IDS
+from configs import APP_SECRET, DEBUG_CHAT_IDS, IS_TESTING, LOCAL_DEV_URL, TEST_WEBHOOK_ENABLED, WEBHOOK_VERIFY_TOKEN
 from message_processor import DEBUG_REPLY_PREFIX, MessageProcessor
 
 app = Flask(__name__)
 
-load_dotenv()
-
-WEBHOOK_VERIFY_TOKEN = os.getenv('WEBHOOK_VERIFY_TOKEN')
 # Meta signs every webhook POST with the app secret: X-Hub-Signature-256 = 'sha256=' + HMAC-SHA256(body).
-APP_SECRET = os.getenv('APP_SECRET', '')
 SIGNATURE_HEADER = 'X-Hub-Signature-256'
 SIGNATURE_PREFIX = 'sha256='
-
-TRUE_VALUES = ['true', '1', 't', 'y', 'yes']
-IS_TESTING = os.getenv('IS_TESTING', 'false').lower() in TRUE_VALUES
-# The debug route that a testing deploy forwards to; set only on a developer's machine, never on Heroku.
-TEST_WEBHOOK_ENABLED = os.getenv('TEST_WEBHOOK_ENABLED', 'false').lower() in TRUE_VALUES
-LOCAL_DEV_URL = os.getenv('LOCAL_DEV_URL', '').strip()
 LOCAL_DEV_TIMEOUT_SECONDS = 5
 
 message_processor = MessageProcessor()
@@ -48,17 +36,17 @@ def test_message_processor() -> MessageProcessor:
         return build_test_message_processor()
 
 
-def forward_to_local_dev(req):
-    if not LOCAL_DEV_URL:
-        return "LOCAL_DEV_URL is not set", 500
+def forward_to_local_dev(req) -> None:
+    """Best effort: copies a signed webhook to the developer's machine and logs how it went; production answers Meta
+    whatever happens here. The caller checks that LOCAL_DEV_URL is set."""
     local_dev_url = f'{LOCAL_DEV_URL}/test/webhook'
     headers = {'Content-Type': 'application/json', SIGNATURE_HEADER: req.headers.get(SIGNATURE_HEADER, '')}
     try:
         response = requests.post(local_dev_url, headers=headers, data=req.data, timeout=LOCAL_DEV_TIMEOUT_SECONDS)
     except requests.RequestException as e:
         print(f"Failed to forward to local dev url {local_dev_url}: {e}")
-        return
-    print(f"Forwarded to local dev url {local_dev_url} with status code: {response.status_code}")
+    else:
+        print(f"Forwarded to local dev url {local_dev_url} with status code: {response.status_code}")
 
 
 def has_valid_signature(req) -> bool:

@@ -1,16 +1,12 @@
 import hashlib
 import hmac
 import json
-import os
 import threading
 import time
 import unittest
 from unittest import mock
 
-for name in ('GRAPH_API_TOKEN', 'MOBILE_ID', 'OPENAI_API_KEY'):
-    os.environ.setdefault(name, 'dummy')
-
-import app  # noqa: E402
+import app
 
 SECRET = 'test-secret'
 BODY = json.dumps({'entry': [{'changes': [{'value': {}}]}]}).encode()
@@ -76,6 +72,23 @@ class WebhookSignatureTest(WebhookTestCase):
             response = self.post('/webhook', {})
         self.assertEqual(response.status_code, 401)
         forward.assert_not_called()
+
+    def test_signed_webhook_is_forwarded_with_its_signature(self):
+        with mock.patch.object(app, 'IS_TESTING', True), mock.patch.object(app, 'LOCAL_DEV_URL', 'http://dev'), \
+                mock.patch.object(app.requests, 'post') as post:
+            response = self.post('/webhook', {'X-Hub-Signature-256': signature(BODY)})
+        self.assertEqual(response.status_code, 200)
+        post.assert_called_once()
+        self.assertEqual(post.call_args.args, ('http://dev/test/webhook',))
+        self.assertEqual(post.call_args.kwargs['headers']['X-Hub-Signature-256'], signature(BODY))
+        self.process.assert_called_once()
+
+    def test_unreachable_local_dev_does_not_stop_production(self):
+        with mock.patch.object(app, 'IS_TESTING', True), mock.patch.object(app, 'LOCAL_DEV_URL', 'http://dev'), \
+                mock.patch.object(app.requests, 'post', side_effect=app.requests.ConnectionError('down')):
+            response = self.post('/webhook', {'X-Hub-Signature-256': signature(BODY)})
+        self.assertEqual(response.status_code, 200)
+        self.process.assert_called_once()
 
 
 class TestWebhookRouteTest(WebhookTestCase):

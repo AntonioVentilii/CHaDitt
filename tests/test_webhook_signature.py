@@ -2,6 +2,8 @@ import hashlib
 import hmac
 import json
 import os
+import threading
+import time
 import unittest
 from unittest import mock
 
@@ -105,6 +107,30 @@ class TestWebhookRouteTest(WebhookTestCase):
         self.assertIs(test_processor.only_senders, app.DEBUG_CHAT_IDS)
         self.assertEqual(app.message_processor.prefixed('hi'), 'hi')
         self.assertIsNone(app.message_processor.only_senders)
+
+    def test_test_processor_marks_the_failure_reply_too(self):
+        test_processor = app.test_message_processor()
+        with mock.patch.object(test_processor, 'send_text') as send_text:
+            test_processor.send_failure('39123', 'wamid.1', 'it')
+        self.assertTrue(send_text.call_args.args[1].startswith('*DEBUG*: '))
+
+    def test_concurrent_first_calls_build_one_test_processor(self):
+        app.build_test_message_processor.cache_clear()
+        built = []
+
+        def slow_build(**kwargs):
+            time.sleep(0.05)
+            built.append(kwargs)
+            return mock.Mock()
+
+        with mock.patch.object(app, 'MessageProcessor', side_effect=slow_build):
+            threads = [threading.Thread(target=app.test_message_processor) for _ in range(4)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join()
+        app.build_test_message_processor.cache_clear()
+        self.assertEqual(len(built), 1)
 
 
 if __name__ == '__main__':

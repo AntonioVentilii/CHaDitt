@@ -393,6 +393,6 @@ class MessageProcessor:
 
     def send_failure(self, recipient_id: str, message_id: str, language: str):
         try:
-            self.send_text(recipient_id, get_localized_message(language, 'action_failed'), message_id)
+            self.send_text(recipient_id, self.prefixed(get_localized_message(language, 'action_failed')), message_id)
         except Exception as e:
             print(f"Failed to tell {masked(recipient_id)} that something went wrong: {e}")

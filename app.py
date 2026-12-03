@@ -2,6 +2,7 @@ import functools
 import hashlib
 import hmac
 import os
+import threading
 
 import requests
 from dotenv import load_dotenv
@@ -31,11 +32,21 @@ LOCAL_DEV_TIMEOUT_SECONDS = 5
 message_processor = MessageProcessor()
 
 
+# functools.cache alone can build twice when two first test webhooks arrive together (gunicorn runs threads), and
+# the second processor would not know the first one's transcriptions: the lock makes the first call build it alone.
+TEST_PROCESSOR_LOCK = threading.Lock()
+
+
 @functools.cache
+def build_test_message_processor() -> MessageProcessor:
+    return MessageProcessor(reply_prefix=DEBUG_REPLY_PREFIX, only_senders=DEBUG_CHAT_IDS)
+
+
 def test_message_processor() -> MessageProcessor:
     """The test route's processor: it answers only DEBUG_CHAT_IDS and marks its replies. Built on the first test
     webhook, so production never builds it; it keeps its own memory, apart from production's."""
-    return MessageProcessor(reply_prefix=DEBUG_REPLY_PREFIX, only_senders=DEBUG_CHAT_IDS)
+    with TEST_PROCESSOR_LOCK:
+        return build_test_message_processor()
 
 
 def forward_to_local_dev(req):

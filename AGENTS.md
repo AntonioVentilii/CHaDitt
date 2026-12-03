@@ -22,7 +22,7 @@ Things that are not obvious from the code:
   buttons survive it by downloading the voice note again.
 - **The webhook is shared.** Meta can deliver messages for other numbers too: anything whose
   `metadata.phone_number_id` is not `MOBILE_ID` is ignored
-  ([`message_processor.py:220`](./message_processor.py)).
+  ([`message_processor.py:219`](./message_processor.py)).
 
 ## Commands
 

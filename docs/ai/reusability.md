@@ -45,10 +45,10 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `send_buttons(...)`                     | 174  | Body with one reply button per action                           |
 | `send_language_menu(...)`               | 186  | List of languages to translate into                             |
 | `send_transcription(...)`               | 201  | Transcription with buttons, split when longer than a button body |
-| `transcribe(media_id)`                  | 293  | Download, convert to mp3, transcribe; a failure names its stage |
-| `prefixed(text)`                        | 253  | A text reply with the processor's `reply_prefix` (the test route's) |
-| `reply_with(to, reply_to, language, key)` | 256 | Replies with one message of `translations.py`, prefixed        |
-| `answer_context_not_found(...)`         | 260  | Logs and answers a reply whose transcription and voice note are gone |
+| `transcribe(media_id)`                  | 291  | Download, convert to mp3, transcribe; a failure names its stage |
+| `prefixed(text)`                        | 252  | A text reply with the processor's `reply_prefix` (the test route's) |
+| `reply_with(to, reply_to, language, key)` | 255 | Replies with one message of `translations.py`, prefixed        |
+| `answer_context_not_found(...)`         | 259  | Logs and answers a reply whose transcription and voice note are gone |
 | `send_failure(...)`                     | 391  | Best-effort "something went wrong" in the sender's language     |
 
 ## Constants

@@ -67,8 +67,9 @@ cite its rules by number and name ("rule 5, one value, one place"). This reposit
   [`message_processor.py`](./message_processor.py); never a bare 1024 or 20 elsewhere.
 - **One log line per outcome**, through `log_outcome` ([`message_processor.py:48`](./message_processor.py)):
   senders masked to four digits, never the text of a message or a transcription.
-- **Side calls are best effort** (reactions, read receipts, the failure message): they log and never
-  raise. The main answer raises, so Meta retries.
+- **Side calls are best effort** (reactions, read receipts, the failure message): a WhatsApp failure
+  (`WHATSAPP_ERRORS`) is logged and the call carries on; a bug still raises. The main answer raises,
+  so Meta retries.
 - **A change to the webhook flow is checked against a real voice note** before merging: the unit
   tests cover only the signature check so far ([`docs/ai/testing.md`](./docs/ai/testing.md)).
 - **Every webhook POST is signed.** `/webhook` answers 401 unless `X-Hub-Signature-256` matches

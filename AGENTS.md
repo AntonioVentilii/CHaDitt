@@ -21,7 +21,7 @@ Things that are not obvious from the code:
   that sent the transcription. Never raise the worker count; a restart forgets everything, and the
   buttons survive it by downloading the voice note again.
 - **Each sender has a cost limit.** At most `MESSAGES_PER_HOUR` messages an hour per sender (told once
-  when over, then ignored for the rest of the hour) and voice notes up to `VOICE_NOTE_MAX_MINUTES`,
+  when over, then ignored for the rest of the hour), `RUNNING_PER_SENDER_MAX` of them running at once, and voice notes up to `VOICE_NOTE_MAX_MINUTES`,
   measured by decoding it with ffmpeg (never by what the file declares) before the transcription is
   paid for, and each action's answer is capped at `ACTION_ANSWER_MAX_TOKENS` ([`limits.py`](./limits.py),
   [`openai_wrapper/models.py`](./openai_wrapper/models.py)).

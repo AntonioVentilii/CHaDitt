@@ -9,6 +9,8 @@ from collections.abc import Callable
 from whatsapp_wrapper.audio_utilities import get_ffmpeg_path
 
 MESSAGES_PER_HOUR = 30
+# How many of one sender's messages are handled at once: more would let one sender hold all of gunicorn's threads.
+RUNNING_PER_SENDER_MAX = 2
 VOICE_NOTE_MAX_MINUTES = 10
 # How many senders the rate limit remembers; the one seen least recently is forgotten first.
 SENDERS_KEPT = 5000

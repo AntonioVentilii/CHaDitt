@@ -63,6 +63,21 @@ class ParseReplyIdTest(unittest.TestCase):
         self.assertEqual(parse_reply_id(build_reply_id('translate', 'media1', 'fr')), ('translate', 'fr', 'media1'))
 
 
+class SignedMediaIdTest(unittest.TestCase):
+    def test_a_media_id_is_used_only_by_the_sender_it_was_sent_to(self):
+        signed = actions.signed_media_id('39123', 'media1')
+        self.assertEqual(actions.owned_media_id('39123', signed), 'media1')
+        self.assertEqual(actions.owned_media_id('39999', signed), '')
+
+    def test_an_unsigned_or_forged_media_id_is_not_used(self):
+        self.assertEqual(actions.owned_media_id('39123', 'media1'), '')
+        self.assertEqual(actions.owned_media_id('39123', 'media1.0000000000000000'), '')
+
+    def test_a_signed_id_still_parses(self):
+        signed = actions.signed_media_id('39123', 'media1')
+        self.assertEqual(parse_reply_id(build_reply_id('translate', signed, 'fr')), ('translate', 'fr', signed))
+
+
 class ActionsTest(unittest.TestCase):
     def test_only_translate_without_a_target_needs_the_menu(self):
         self.assertTrue(needs_target(TRANSLATE, None))

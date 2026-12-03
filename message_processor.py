@@ -1,3 +1,5 @@
+import contextlib
+import os
 import time
 
 from openai import OpenAIError
@@ -144,13 +146,21 @@ class MessageProcessor:
                     f'{len(transcription)} chars, reply {short_id(answer_ids[-1])}')
 
     def transcribe(self, media_id: str) -> str:
-        """Downloads a voice note from WhatsApp and transcribes it; a failure raises a StageError naming the stage."""
+        """Downloads a voice note from WhatsApp and transcribes it; a failure raises a StageError naming the stage.
+        The audio files are deleted once read: a voice note is not kept on the dyno."""
         with stage('download'):
             media_file = self.whatsapp.download_media(media_id)
-        with stage('convert'):
-            media_file_mp3 = convert_audio_to_mp3(media_file)
-        with stage('transcribe'):
-            return speech_to_text(media_file_mp3).strip()
+        files = [media_file]
+        try:
+            with stage('convert'):
+                media_file_mp3 = convert_audio_to_mp3(media_file)
+                files.append(media_file_mp3)
+            with stage('transcribe'):
+                return speech_to_text(media_file_mp3).strip()
+        finally:
+            for path in files:
+                with contextlib.suppress(OSError):
+                    os.remove(path)
 
     def transcribe_again(self, message: dict, wa_id: str, media_id: str, context_id: str) -> str:
         """The transcription of a voice note whose transcription a restart wiped from memory, '' if WhatsApp

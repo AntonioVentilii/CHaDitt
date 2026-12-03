@@ -6,7 +6,8 @@ import threading
 import requests
 from flask import Flask, abort, jsonify, request
 
-from configs import APP_SECRET, DEBUG_CHAT_IDS, IS_TESTING, LOCAL_DEV_URL, TEST_WEBHOOK_ENABLED, WEBHOOK_VERIFY_TOKEN
+from configs import (APP_SECRET, DEBUG_CHAT_IDS, IS_TESTING, LOCAL_DEV_URL, MOBILE_ID, TEST_WEBHOOK_ENABLED,
+                     WEBHOOK_VERIFY_TOKEN)
 from message_processor import DEBUG_REPLY_PREFIX, MessageProcessor
 
 app = Flask(__name__)
@@ -36,17 +37,26 @@ def test_message_processor() -> MessageProcessor:
         return build_test_message_processor()
 
 
+def addressed_only_to_this_bot(data: dict) -> bool:
+    """Whether every change of a webhook POST is for this bot's number. The webhook is shared with another app, whose
+    users' messages must never leave production."""
+    changes = [change for entry in data.get('entry', []) for change in entry.get('changes', [])]
+    return bool(changes) and all(
+        change.get('value', {}).get('metadata', {}).get('phone_number_id') == MOBILE_ID for change in changes)
+
+
 def forward_to_local_dev(req) -> None:
     """Best effort: copies a signed webhook to the developer's machine and logs how it went; production answers Meta
-    whatever happens here. The caller checks that LOCAL_DEV_URL is set."""
+    whatever happens here. The caller checks that LOCAL_DEV_URL is set and that the POST is for this bot only. The
+    log lines leave the URL out: it reaches the developer's machine."""
     local_dev_url = f'{LOCAL_DEV_URL}/test/webhook'
     headers = {'Content-Type': 'application/json', SIGNATURE_HEADER: req.headers.get(SIGNATURE_HEADER, '')}
     try:
         response = requests.post(local_dev_url, headers=headers, data=req.data, timeout=LOCAL_DEV_TIMEOUT_SECONDS)
     except requests.RequestException as e:
-        print(f"Failed to forward to local dev url {local_dev_url}: {e}")
+        print(f"Failed to forward to the developer's machine: {type(e).__name__}")
     else:
-        print(f"Forwarded to local dev url {local_dev_url} with status code: {response.status_code}")
+        print(f"Forwarded to the developer's machine: status {response.status_code}")
 
 
 def has_valid_signature(req) -> bool:
@@ -71,19 +81,20 @@ def home():
 def webhook():
     if request.method == 'GET':
         mode = request.args.get('hub.mode')
-        verify_token = request.args.get('hub.verify_token')
-        challenge = request.args.get('hub.challenge')
-
-        if mode == 'subscribe' and verify_token == WEBHOOK_VERIFY_TOKEN:
+        verify_token = request.args.get('hub.verify_token', '')
+        challenge = request.args.get('hub.challenge', '')
+        # An unset token verifies nothing, and the challenge goes back as plain text, never as a page.
+        if mode == 'subscribe' and WEBHOOK_VERIFY_TOKEN and hmac.compare_digest(
+                verify_token.encode(), WEBHOOK_VERIFY_TOKEN.encode()):
             print('Webhook verified')
-            return challenge, 200
+            return challenge, 200, {'Content-Type': 'text/plain; charset=utf-8'}
         return 'Webhook verification failed', 403
 
     # The route takes GET and POST only, so this is a POST.
     require_valid_signature(request)
-    if IS_TESTING and LOCAL_DEV_URL:
-        forward_to_local_dev(request)
     data = request.json
+    if IS_TESTING and LOCAL_DEV_URL and addressed_only_to_this_bot(data):
+        forward_to_local_dev(request)
     result = message_processor.process_webhook_post_request(data)
     return jsonify(result)
 
@@ -99,4 +110,4 @@ def test():
 
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run()

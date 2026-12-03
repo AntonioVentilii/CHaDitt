@@ -38,8 +38,8 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `send_buttons(...)`                     | 173  | Body with one reply button per action                           |
 | `send_language_menu(...)`               | 185  | List of languages to translate into                             |
 | `send_transcription(...)`               | 200  | Transcription with buttons, split when longer than a button body |
-| `transcribe(media_id, progress)`        | 287  | Download, convert to mp3, transcribe; records the stage reached |
-| `prefixed(text)`                        | 253  | A text reply with the processor's `reply_prefix` (the test route's) |
+| `transcribe(media_id, progress)`        | 285  | Download, convert to mp3, transcribe; records the stage reached |
+| `prefixed(text)`                        | 252  | A text reply with the processor's `reply_prefix` (the test route's) |
 | `send_failure(...)`                     | 394  | Best-effort "something went wrong" in the sender's language     |
 
 ## Constants

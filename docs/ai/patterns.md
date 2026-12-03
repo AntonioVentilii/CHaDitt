@@ -11,10 +11,9 @@ end are in the code but must not be copied.
   then dispatches on `message['type']` to one `process_*` method.
 - Each `process_*` method reads `recipient_id`, `message_id` and the sender's language at its top,
   starts a timer, and ends in one outcome log line. Example: `process_audio`
-  ([`message_processor.py:256`](../../message_processor.py)). Two exceptions in `process_text`
-  ([`message_processor.py:374`](../../message_processor.py)): a typed reply that names an action
-  leaves its outcome to `process_action`, and one that names nothing sends `choice_not_recognized`
-  with no outcome line after `received` (a gap to close, not a pattern to copy).
+  ([`message_processor.py:255`](../../message_processor.py)). One exception, in `process_text`
+  ([`message_processor.py:373`](../../message_processor.py)): a typed reply that names an action
+  leaves its outcome to `process_action`.
 - The route always answers `{'success': True}` when the handler returns. An exception becomes a 500,
   which makes Meta retry: raise only when a retry could help (the transcription), not for side calls.
 
@@ -32,7 +31,7 @@ end are in the code but must not be copied.
 - A button id encodes what is needed to act without memory: `'<action>:<media id>'`, and for a menu
   row `'translate:<iso>:<media id>'`; `parse_reply_id`
   ([`message_processor.py:83`](../../message_processor.py)) reads both.
-- Every text reply goes through `prefixed` ([`message_processor.py:253`](../../message_processor.py)),
+- Every text reply goes through `prefixed` ([`message_processor.py:252`](../../message_processor.py)),
   which adds the processor's `reply_prefix`: empty in production, `*DEBUG*: ` on the test route.
 - The test route has its own `MessageProcessor`, built on first use by `test_message_processor`
   ([`app.py:32`](../../app.py)) with a reply prefix and `DEBUG_CHAT_IDS` as its only senders. A
@@ -50,7 +49,7 @@ Two dicts on `MessageProcessor` ([`message_processor.py:124`](../../message_proc
 written only through `get_/set_user_language` and `get_/set_user_transcription`. Transcriptions are
 keyed by the id of every message a reply can point to (the transcription, the buttons, the menu).
 When a lookup misses, the voice note is downloaded and transcribed again (`transcribe_again`,
-[`message_processor.py:296`](../../message_processor.py)). No database, no files.
+[`message_processor.py:295`](../../message_processor.py)). No database, no files.
 
 ## Errors
 
@@ -86,7 +85,7 @@ end up in `heroku logs` and the Papertrail add-on.
 ## Anti-patterns in the code (do not copy)
 
 - The "context not found" reply is written twice in `process_action`
-  ([`message_processor.py:329`](../../message_processor.py), `:348`), and the "transcribe, log the
+  ([`message_processor.py:328`](../../message_processor.py), `:347`), and the "transcribe, log the
   failed stage" block twice (`process_audio`, `transcribe_again`). Extract instead of adding a third.
 - Every `# noqa` in the code marks a function over a quality-gate limit: a baseline to shrink, not a
   precedent ([`pr-and-ci.md`](./pr-and-ci.md#the-quality-gate)).

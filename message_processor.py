@@ -211,7 +211,6 @@ class MessageProcessor:
         return text_ids + [buttons_id]
 
     def process_webhook_post_request(self, data) -> dict:  # noqa: PLR0915
-        wa = self.wa
         entry = data['entry'][0]
         changes = entry['changes']
         last_change = changes[0]['value']
@@ -229,7 +228,7 @@ class MessageProcessor:
         if self.only_senders is not None and recipient_id not in self.only_senders:
             print(f"User {masked(recipient_id)} is not among the senders this processor answers. Ignoring message.")
             return {'success': True}
-        if recipient_id in wa.banned_users:
+        if recipient_id in self.wa.banned_users:
             print(f"User {masked(recipient_id)} is banned. Ignoring message.")
             return {'success': True}
         message_id = message['id']
@@ -376,6 +375,7 @@ class MessageProcessor:
             if action:
                 self.process_action(message, wa_id, action)
                 return
+            log_outcome('text', recipient_id, message_id, 'choice not recognized', started)
             reply = get_localized_message(language, 'choice_not_recognized')
             self.send_text(recipient_id, self.prefixed(reply), message_id)
             return

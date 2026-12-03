@@ -12,11 +12,11 @@ To add or replace one (PR #13 added the buttons, PR #10 the translation menu):
 
 1. Write the OpenAI function in `openai_wrapper/chat.py` on top of `simple_query`, with a prompt that
    keeps the text's language and asks for the result only.
-2. Add it to `ACTION_FUNCTIONS` ([`actions.py:18`](../../../actions.py)), in the place its button goes:
+2. Add it to `ACTION_FUNCTIONS` ([`actions.py:22`](../../../actions.py)), in the place its button goes:
    `ACTIONS` and `run_action` follow.
 3. Add `<action>_button` and `<action>_header` to every language in `translations.py`
    ([add-message-or-language.md](./add-message-or-language.md)).
-4. Ids stay `'<action>:<media id>'`, built by `build_reply_id`; if the action needs a parameter, add it
+4. Ids stay `'<action>:<media id>'`, built by `build_reply_id` with a `signed_media_id`; if the action needs a parameter, add it
    the way translate does (`build_reply_id`, `parse_reply_id` and a menu), keeping old ids readable
    since buttons already sent keep working.
 5. The typed replies `1`, `2`, `3` follow `ACTIONS` order through `action_from_typed_choice`: a

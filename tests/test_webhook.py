@@ -2,7 +2,7 @@ import unittest
 from unittest import mock
 
 import message_processor as mp
-from memory import Once, Recent
+from memory import Once, Recent, RunningLimit
 from webhook import read_webhook
 
 
@@ -65,6 +65,15 @@ class OnceTest(unittest.TestCase):
         self.assertEqual(once.claim('a'), 'claimed')
 
 
+class RunningLimitTest(unittest.TestCase):
+    def test_takes_at_most_limit_places_per_key(self):
+        running = RunningLimit(2)
+        self.assertEqual([running.enter('a'), running.enter('a'), running.enter('a'), running.enter('b')],
+                         [True, True, False, True])
+        running.leave('a')
+        self.assertTrue(running.enter('a'))
+
+
 class ProcessMessageTest(unittest.TestCase):
     def setUp(self):
         self.processor = mp.MessageProcessor()
@@ -93,6 +102,17 @@ class ProcessMessageTest(unittest.TestCase):
                 self.processor.process_webhook_post_request(data)
             self.processor.handled_messages.release(self.message['id'])
             self.assertEqual(self.processor.process_webhook_post_request(data), {'success': True})
+        dispatch.assert_called_once()
+
+    def test_a_sender_with_too_many_messages_running_is_asked_to_come_back(self):
+        for _ in range(mp.RUNNING_PER_SENDER_MAX):
+            self.processor.running_per_sender.enter('39123')
+        with mock.patch.object(self.processor, 'dispatch') as dispatch:
+            self.assertFalse(self.processor.process_message(self.message, '39123'))
+        dispatch.assert_not_called()
+        self.processor.running_per_sender.leave('39123')
+        with mock.patch.object(self.processor, 'dispatch') as dispatch:
+            self.assertTrue(self.processor.process_message(self.message, '39123'))
         dispatch.assert_called_once()
 
     def test_a_reaction_gets_no_answer(self):

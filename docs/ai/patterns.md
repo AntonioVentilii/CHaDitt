@@ -18,7 +18,7 @@ end are in the code but must not be copied.
 - Each `process_*` method reads `recipient_id`, `message_id` and the sender's language at its top,
   starts a timer, and ends in one outcome log line. Example: `process_audio`
   ([`message_processor.py:131`](../../message_processor.py)). One exception, in `process_text`
-  ([`message_processor.py:243`](../../message_processor.py)): a typed reply that names an action
+  ([`message_processor.py:248`](../../message_processor.py)): a typed reply that names an action
   leaves its outcome to `process_action`.
 - The route always answers `{'success': True}` when the handler returns. An exception becomes a 500,
   which makes Meta retry: raise only when a retry could help (the transcription), not for side calls.
@@ -58,9 +58,10 @@ On `MessageProcessor` ([`message_processor.py:39`](../../message_processor.py)):
 and two capped, thread-safe maps of `memory.py`, the transcriptions (`Recent`) and the handled message
 ids (`Once`). Languages and transcriptions are read and written only through
 `get_/set_user_language` and `get_/set_user_transcription`. Transcriptions are
-keyed by the id of every message a reply can point to (the transcription, the buttons, the menu).
+keyed by the id of every message a reply can point to (the transcription, the buttons, the menu), and
+by the voice note's own id as soon as it is transcribed, so Meta's retry of a failed reply reuses it.
 When a lookup misses, the voice note is downloaded and transcribed again (`transcribe_again`,
-[`message_processor.py:176`](../../message_processor.py)); only when WhatsApp no longer has it
+[`message_processor.py:181`](../../message_processor.py)); only when WhatsApp no longer has it
 (`MediaGone`: Graph answers 400 or 404 for its media id) is the user asked to send it again, and any
 other download failure is `action_failed`, since a second tap may work. No database, no files.
 
@@ -68,7 +69,7 @@ other download failure is `action_failed`, since a second tap may work. No datab
 
 - Side calls are best effort: `send_reaction`, `mark_as_read`
   ([`whatsapp_messages.py:62`](../../whatsapp_messages.py)) and `send_failure`
-  ([`message_processor.py:274`](../../message_processor.py)) catch `WHATSAPP_ERRORS`, print and carry
+  ([`message_processor.py:279`](../../message_processor.py)) catch `WHATSAPP_ERRORS`, print and carry
   on. A bug (any other exception) still raises.
 - WhatsApp errors keep Meta's answer through `raise_with_meta_error`
   ([`whatsapp_errors.py:27`](../../whatsapp_errors.py)), which raises `MetaError`.

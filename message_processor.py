@@ -4,7 +4,7 @@ from whatsapp_wrapper import WhatsAppAPI
 from whatsapp_wrapper.audio_utilities import convert_audio_to_mp3
 from whatsapp_wrapper.message_object import MessageObject
 
-from configs import DEBUG_CHAT_IDS, GRAPH_API_TOKEN, MOBILE_ID
+from configs import GRAPH_API_TOKEN, MOBILE_ID
 from openai_wrapper.audio import speech_to_text
 from openai_wrapper.chat import correct_text, summarize_text, translate_text
 from openai_wrapper.language import get_intended_language_iso
@@ -27,6 +27,8 @@ TEXT_BODY_MAX_CHARS = 4096
 FALLBACK_TRANSLATION_LANGUAGE = 'en'
 # The Graph API endpoint, under the bot's number, that every outgoing message is posted to.
 MESSAGES_ENDPOINT = 'messages'
+# Marks every text reply of the processor behind the test route, so a developer tells them from production's.
+DEBUG_REPLY_PREFIX = '*DEBUG*: '
 
 # What a transcription can be turned into, in the order of its buttons. The button id is '<action>:<media id>',
 # with the WhatsApp id of the voice note, its title is the '<action>_button' message and the answer starts with the
@@ -116,8 +118,12 @@ def action_from_typed_choice(text: str) -> str | None:
 
 
 class MessageProcessor:
-    def __init__(self):
+    def __init__(self, reply_prefix: str = '', only_senders: list[str] | None = None):
+        """`reply_prefix` starts every text reply; `only_senders`, when given, are the only senders answered. The
+        test route's processor sets both (app.py), production's neither."""
         self.wa = WhatsAppAPI(mobile_id=MOBILE_ID, api_token=GRAPH_API_TOKEN, error_handler=raise_with_meta_error)
+        self.reply_prefix = reply_prefix
+        self.only_senders = only_senders
         # Kept in this process's memory: the Procfile runs a single gunicorn worker (with threads) so that a button
         # tap reaches the process that sent the transcription. A restart or a deploy still forgets them.
         self.user_to_language = {}
@@ -209,7 +215,7 @@ class MessageProcessor:
                                        media_id)
         return text_ids + [buttons_id]
 
-    def process_webhook_post_request(self, data, debug: bool = False) -> dict:  # noqa: PLR0915, FBT001, FBT002
+    def process_webhook_post_request(self, data) -> dict:  # noqa: PLR0915
         wa = self.wa
         entry = data['entry'][0]
         changes = entry['changes']
@@ -225,8 +231,8 @@ class MessageProcessor:
         wa_id = last_change['contacts'][0]['wa_id']
         message_type = message['type']
         recipient_id = message['from']
-        if debug and recipient_id not in DEBUG_CHAT_IDS:
-            print(f"User {masked(recipient_id)} is not in debug chat ids. Ignoring message.")
+        if self.only_senders is not None and recipient_id not in self.only_senders:
+            print(f"User {masked(recipient_id)} is not among the senders this processor answers. Ignoring message.")
             return {'success': True}
         if recipient_id in wa.banned_users:
             print(f"User {masked(recipient_id)} is banned. Ignoring message.")
@@ -235,25 +241,24 @@ class MessageProcessor:
         self.mark_as_read(message_id)
 
         if message_type == 'audio':
-            self.process_audio(message, wa_id, debug)
+            self.process_audio(message, wa_id)
         elif message_type == 'interactive' and message['interactive'].get('type') in ('button_reply', 'list_reply'):
             interactive = message['interactive']
             action, target, media_id = parse_reply_id(interactive[interactive['type']]['id'])
-            self.process_action(message, wa_id, action, debug, media_id, target)
+            self.process_action(message, wa_id, action, media_id, target)
         elif message_type == 'text':
-            self.process_text(message, wa_id, debug)
+            self.process_text(message, wa_id)
         else:
             print(f"[{message_type}] {masked(recipient_id)} {short_id(message_id)} unsupported")
             language = self.get_user_language(wa_id)
             reply = get_localized_message(language, 'unsupported_content', message_type=message_type)
-            self.send_text(recipient_id, self.debug_prefix(reply, debug), message_id)
+            self.send_text(recipient_id, self.prefixed(reply), message_id)
         return {'success': True}
 
-    @staticmethod
-    def debug_prefix(text: str, debug: bool) -> str:  # noqa: FBT001
-        return f"*DEBUG*: {text}" if debug else text
+    def prefixed(self, text: str) -> str:
+        return f'{self.reply_prefix}{text}'
 
-    def process_audio(self, message: dict, wa_id: str, debug: bool):  # noqa: FBT001
+    def process_audio(self, message: dict, wa_id: str):
         recipient_id = message['from']
         message_id = message['id']
         language = self.get_user_language(wa_id)
@@ -269,7 +274,7 @@ class MessageProcessor:
                 self.send_reaction(recipient_id, message_id, FAILED_REACTION)
                 return
             progress.append('reply')
-            answer_ids = self.send_transcription(recipient_id, self.debug_prefix(transcription, debug), message_id,
+            answer_ids = self.send_transcription(recipient_id, self.prefixed(transcription), message_id,
                                                  language, media_id)
         except Exception as e:
             stage = progress[-1] if progress else 'download'
@@ -313,7 +318,7 @@ class MessageProcessor:
             self.set_user_transcription(wa_id, context_id, transcription, context_id)
         return transcription
 
-    def process_action(self, message: dict, wa_id: str, action: str, debug: bool, media_id: str = '',  # noqa: PLR0913, PLR0915, FBT001
+    def process_action(self, message: dict, wa_id: str, action: str, media_id: str = '',  # noqa: PLR0915
                        target: str = None):
         """Runs a button's action on the transcription the button belongs to and replies to that transcription.
         Translate without a target language asks for one with a menu."""
@@ -326,7 +331,7 @@ class MessageProcessor:
         if not transcription and not (media_id and context_id):
             log_outcome(action, recipient_id, message_id, 'context not found', started)
             reply = get_localized_message(language, 'context_not_found')
-            self.send_text(recipient_id, self.debug_prefix(reply, debug), message_id)
+            self.send_text(recipient_id, self.prefixed(reply), message_id)
             return
         if action == 'translate' and target is None:
             # The menu needs no transcription: its rows carry the media id, picking one finds it again if needed.
@@ -346,13 +351,13 @@ class MessageProcessor:
                 log_outcome(label, recipient_id, message_id, 'context not found', started)
                 self.send_reaction(recipient_id, message_id, FAILED_REACTION)
                 reply = get_localized_message(language, 'context_not_found')
-                self.send_text(recipient_id, self.debug_prefix(reply, debug), message_id)
+                self.send_text(recipient_id, self.prefixed(reply), message_id)
                 return
             result = run_action(action, transcription, target or language)
             title = f"*{get_localized_message(language, f'{action}_header')}*"
             if target:
                 title = f'{title} ({LANGUAGE_LABELS[target]})'
-            self.send_text(recipient_id, self.debug_prefix(f'{title}\n\n{result}', debug), transcription_message_id)
+            self.send_text(recipient_id, self.prefixed(f'{title}\n\n{result}'), transcription_message_id)
         except Exception as e:
             log_outcome(label, recipient_id, message_id, 'failed', started, describe(e))
             self.send_reaction(recipient_id, message_id, FAILED_REACTION)
@@ -361,7 +366,7 @@ class MessageProcessor:
         self.send_reaction(recipient_id, message_id, DONE_REACTION)
         log_outcome(label, recipient_id, message_id, 'ok', started, f'{len(result)} chars')
 
-    def process_text(self, message: dict, wa_id: str, debug: bool):  # noqa: FBT001
+    def process_text(self, message: dict, wa_id: str):
         recipient_id = message['from']
         message_id = message['id']
         language = self.get_user_language(wa_id)
@@ -371,10 +376,10 @@ class MessageProcessor:
         if message.get('context', {}).get('id'):
             action = action_from_typed_choice(incoming_msg)
             if action:
-                self.process_action(message, wa_id, action, debug)
+                self.process_action(message, wa_id, action)
                 return
             reply = get_localized_message(language, 'choice_not_recognized')
-            self.send_text(recipient_id, self.debug_prefix(reply, debug), message_id)
+            self.send_text(recipient_id, self.prefixed(reply), message_id)
             return
         try:
             iso_code = get_intended_language_iso(incoming_msg)
@@ -386,10 +391,10 @@ class MessageProcessor:
         if success:
             self.set_user_language(wa_id, iso_code)
         log_outcome('text', recipient_id, message_id, f'language {iso_code}', started)
-        self.send_text(recipient_id, self.debug_prefix(reply, debug), message_id)
+        self.send_text(recipient_id, self.prefixed(reply), message_id)
 
     def send_failure(self, recipient_id: str, message_id: str, language: str):
         try:
-            self.send_text(recipient_id, get_localized_message(language, 'action_failed'), message_id)
+            self.send_text(recipient_id, self.prefixed(get_localized_message(language, 'action_failed')), message_id)
         except Exception as e:
             print(f"Failed to tell {masked(recipient_id)} that something went wrong: {e}")

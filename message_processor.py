@@ -1,17 +1,15 @@
 import time
 
-from openai import OpenAIError
-
-from actions import action_from_typed_choice, action_title, needs_target, parse_reply_id, run_action
+from actions import action_title, needs_target, parse_reply_id, run_action
 from configs import MOBILE_ID
 from limits import VOICE_NOTE_MAX_MINUTES, RateLimit, VoiceNoteTooLong
 from logs import describe, log_outcome, log_statuses, masked, short_id
 from memory import CLAIMED, FINISHED, Once, Recent
-from openai_wrapper.language import NoLanguageCode, get_intended_language_iso
 from stages import REPLY, StageError, stage
 from text_format import titled
 from transcription import transcribe_voice_note
-from translations import check_supported_language, get_localized_message, language_for_wa_id
+from text_handlers import TextHandlers
+from translations import get_localized_message, language_for_wa_id
 from whatsapp_errors import WHATSAPP_ERRORS, MediaGone
 from webhook import read_webhook
 from whatsapp_messages import WhatsApp
@@ -37,7 +35,10 @@ class StillHandling(Exception):
     answers 503 and Meta tries again later."""
 
 
-class MessageProcessor:
+class MessageProcessor(TextHandlers):
+    """What a webhook triggers: routing, the voice notes, the buttons, and the in-memory state. Texts are handled by
+    TextHandlers."""
+
     def __init__(self, reply_prefix: str = '', only_senders: list[str] | None = None):
         """`reply_prefix` starts every text the bot sends (WhatsApp adds it); `only_senders`, when given, are the only
         senders answered. The test route's processor sets both (app.py), production's neither."""
@@ -254,43 +255,6 @@ class MessageProcessor:
             return
         self.whatsapp.send_reaction(recipient_id, message_id, DONE_REACTION)
         log_outcome(label, message, 'ok', started, f'{len(result)} chars')
-
-    def process_text(self, message: dict, wa_id: str):
-        """A text in reply to a transcription picks an action; any other text asks for a language."""
-        if message.get('context', {}).get('id'):
-            self.process_typed_choice(message, wa_id)
-        else:
-            self.process_language_request(message, wa_id)
-
-    def process_typed_choice(self, message: dict, wa_id: str):
-        """A typed 1, 2 or 3 in reply to a transcription runs that action, which logs the outcome."""
-        started = time.monotonic()
-        log_outcome('text', message, 'received', started)
-        action = action_from_typed_choice(message['text']['body'])
-        if action:
-            self.process_action(message, wa_id, action)
-            return
-        log_outcome('text', message, 'choice not recognized', started)
-        self.reply_with(message['from'], message['id'], self.get_user_language(wa_id), 'choice_not_recognized')
-
-    def process_language_request(self, message: dict, wa_id: str):
-        """Sets the sender's language to the one their text asks for, if it is supported, and says so."""
-        recipient_id = message['from']
-        message_id = message['id']
-        language = self.get_user_language(wa_id)
-        started = time.monotonic()
-        log_outcome('text', message, 'received', started)
-        try:
-            iso_code = get_intended_language_iso(message['text']['body'])
-        except (OpenAIError, NoLanguageCode) as e:
-            log_outcome('text', message, 'failed at language', started, describe(e))
-            self.send_failure(recipient_id, message_id, language)
-            return
-        success, reply = check_supported_language(iso_code, language)
-        if success:
-            self.set_user_language(wa_id, iso_code)
-        log_outcome('text', message, f'language {iso_code}', started)
-        self.whatsapp.send_text(recipient_id, reply, message_id)
 
     def send_failure(self, recipient_id: str, message_id: str, language: str):
         try:

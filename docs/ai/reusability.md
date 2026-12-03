@@ -17,7 +17,7 @@ Everything shared that already exists. Search here before writing a helper, a co
 
 | Name                         | Line | What it does                                                                 |
 | ---------------------------- | ---- | ---------------------------------------------------------------------------- |
-| `ACTION_FUNCTIONS`           | 18   | Each action's OpenAI call, taking the text and the target language; `ACTIONS` is its keys |
+| `ACTION_FUNCTIONS`           | 16   | Each action's OpenAI call, taking the text and the target language; `ACTIONS` is its keys |
 | `needs_target(action, target)` | 49 | Whether the action must first ask for a target language (the menu) |
 | `build_reply_id(action, media_id, target)` | 27 | The id of a button, or of a translation menu row when `target` is given |
 | `parse_reply_id(reply_id)`   | 34   | `(action, target language, media id)` of a button or menu row id |
@@ -68,16 +68,16 @@ Everything shared that already exists. Search here before writing a helper, a co
 
 | Name                         | Line | What it does                                                                 |
 | ---------------------------- | ---- | ---------------------------------------------------------------------------- |
-| `VoiceNoteTooLong`           | 25   | A voice note over `VOICE_NOTE_MAX_MINUTES`, with its length                  |
-| `audio_seconds(path)`        | 31   | How much audio a file holds, decoded (up to just past the limit) by the ffmpeg the conversion uses |
-| `check_voice_note_length(seconds)` | 44 | Raises `VoiceNoteTooLong` over the limit                               |
-| `RateLimit(limit, window, senders_kept)` | 49 | Per sender, at most `limit` messages in any `window`, each message id counted once: `check(sender, message_id)` answers `ALLOWED`, `LIMITED` (once, marked under the lock) or `STILL_LIMITED`; `untell(sender)` when the warning failed to go out |
+| `VoiceNoteTooLong`           | 27   | A voice note over `VOICE_NOTE_MAX_MINUTES`, with its length                  |
+| `audio_seconds(path)`        | 33   | How much audio a file holds, decoded (up to just past the limit) by the ffmpeg the conversion uses |
+| `check_voice_note_length(seconds)` | 46 | Raises `VoiceNoteTooLong` over the limit                               |
+| `RateLimit(limit, window, senders_kept)` | 51 | Per sender, at most `limit` messages in any `window`, each message id counted once: `check(sender, message_id)` answers `ALLOWED`, `LIMITED` (once, marked under the lock) or `STILL_LIMITED`; `untell(sender)` when the warning failed to go out |
 
 ## Transcription (`transcription.py`)
 
 | Name                         | Line | What it does                                                                 |
 | ---------------------------- | ---- | ---------------------------------------------------------------------------- |
-| `transcribe_voice_note(whatsapp, media_id)` | 12 | Download, measure, convert to mp3, transcribe; a failure names its stage, deletes the audio files |
+| `transcribe_voice_note(whatsapp, media_id)` | 13 | Download, measure, convert to mp3, transcribe; a failure names its stage, deletes the audio files |
 
 ## Stages of a voice note (`stages.py`)
 
@@ -128,24 +128,25 @@ Everything shared that already exists. Search here before writing a helper, a co
 
 | Name                                         | Where                                  | Meaning                                   |
 | -------------------------------------------- | -------------------------------------- | ----------------------------------------- |
-| `PROCESSING_`, `WORKING_`, `DONE_`, `FAILED_REACTION` | `message_processor.py:19`     | The progress emojis                       |
+| `PROCESSING_`, `WORKING_`, `DONE_`, `FAILED_REACTION` | `message_processor.py:17`     | The progress emojis                       |
 | `BUTTONS_BODY_MAX_CHARS`, `BUTTON_TITLE_MAX_CHARS`, `LIST_ROW_TITLE_MAX_CHARS`, `TEXT_BODY_MAX_CHARS` | `whatsapp_messages.py:12` | WhatsApp limits |
 | `META_ERROR_BODY_MAX_CHARS`                  | `whatsapp_errors.py:4`                 | How much of Meta's error to keep          |
 | `FALLBACK_TRANSLATION_LANGUAGE`              | `actions.py:7`                         | Target when the text is already in the default language |
 | `MESSAGES_ENDPOINT`                          | `whatsapp_messages.py:22`              | Graph API endpoint outgoing messages are posted to |
 | `TRANSCRIPTIONS_KEPT`, `HANDLED_MESSAGES_KEPT`, `LANGUAGES_KEPT` | `message_processor.py:25` | How much the process remembers |
-| `ALLOWED`, `LIMITED`, `STILL_LIMITED`        | `limits.py:17`                         | What `RateLimit.check` answers            |
-| `MESSAGES_PER_HOUR`, `VOICE_NOTE_MAX_MINUTES` | `limits.py:10`                         | What one sender may cost                  |
-| `SENDERS_KEPT`, `HOUR_SECONDS`               | `limits.py:13`                         | How many senders the rate limit remembers; its window |
-| `MINUTE_SECONDS`                             | `limits.py:15`                         | Turns a voice note's minutes into seconds (its length, the limit) |
+| `ALLOWED`, `LIMITED`, `STILL_LIMITED`        | `limits.py:19`                         | What `RateLimit.check` answers            |
+| `MENU_ROW_ID_PARTS`                          | `actions.py:24`                        | How many parts a menu row's id has        |
+| `MESSAGES_PER_HOUR`, `VOICE_NOTE_MAX_MINUTES` | `limits.py:11`                         | What one sender may cost                  |
+| `SENDERS_KEPT`, `HOUR_SECONDS`               | `limits.py:14`                         | How many senders the rate limit remembers; its window |
+| `MINUTE_SECONDS`, `VOICE_NOTE_MAX_SECONDS`   | `limits.py:16`                         | A minute in seconds, and the voice-note limit in seconds |
 | `IGNORED_TYPES`                              | `message_processor.py:30`              | Message types that get no answer          |
 | `DEBUG_REPLY_PREFIX`                         | `message_processor.py:23`              | Starts every reply on the test route      |
-| `FFMPEG_DECODED_TIME`, `DECODE_MARGIN_SECONDS`, `FFMPEG_TIMEOUT_SECONDS` | `limits.py:18` | Measuring a voice note by decoding it |
-| `ACTIONS`                                    | `actions.py:23`                        | The reply buttons, in order               |
-| `REPLY_ID_SEPARATOR`                         | `actions.py:24`                        | Between the parts of a button or row id   |
-| `TRANSLATE`                                  | `actions.py:16`                        | The action that asks for a language first |
+| `FFMPEG_DECODED_TIME`, `DECODE_MARGIN_SECONDS`, `FFMPEG_TIMEOUT_SECONDS` | `limits.py:20` | Measuring a voice note by decoding it |
+| `ACTIONS`                                    | `actions.py:21`                        | The reply buttons, in order               |
+| `REPLY_ID_SEPARATOR`                         | `actions.py:22`                        | Between the parts of a button or row id   |
+| `TRANSLATE`                                  | `actions.py:10`                        | The action that asks for a language first |
 | `REPLY_BUTTONS_MAX`, `LIST_ROWS_MAX`         | `whatsapp_messages.py:19`              | The most reply buttons and list rows WhatsApp allows on a message (tested against `ACTIONS` and `LANGUAGES`) |
-| `CLAIMED`, `RUNNING`, `FINISHED`             | `memory.py:27`                         | What `Once.claim` answers                 |
+| `CLAIMED`, `RUNNING`, `FINISHED`             | `memory.py:28`                         | What `Once.claim` answers                 |
 | `LANGUAGE_ANSWER_MAX_TOKENS`                 | `openai_wrapper/language.py:6`         | Room for the language code in the answer  |
 | `WEBHOOK_MAX_BYTES`                          | `app.py:15`                            | The largest webhook body read; a larger one gets 413 |
 | `SIGNATURE_HEADER`, `SIGNATURE_PREFIX`       | `app.py:21`                            | Meta's webhook signature header           |
@@ -159,12 +160,12 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `ACTION_ANSWER_MAX_TOKENS`                   | `openai_wrapper/models.py:12`          | The longest answer an action may write    |
 | `ISO_CODE_LENGTH`                            | `openai_wrapper/language.py:4`         | Length of an ISO 639-1 code               |
 | `OPENAI_TIMEOUT_SECONDS`, `OPENAI_MAX_RETRIES` | `openai_wrapper/client.py:6`         | How long an OpenAI call may take, and its retries |
-| `GRAPH_API_TOKEN`, `MOBILE_ID`, `DEBUG_CHAT_IDS` | `configs.py:24`                     | WhatsApp settings                         |
-| `WEBHOOK_VERIFY_TOKEN`, `APP_SECRET`         | `configs.py:29`                        | Webhook verification and signature check  |
-| `IS_TESTING`, `LOCAL_DEV_URL`, `TEST_WEBHOOK_ENABLED` | `configs.py:34`               | Testing mode                              |
-| `TRUE_VALUES`                                | `configs.py:8`                         | What `env_flag` reads as true             |
-| `env_flag(name)`                             | `configs.py:11`                        | A true/false environment variable         |
-| `required(name)`                             | `configs.py:15`                        | A variable the app cannot start without (`GRAPH_API_TOKEN`, `MOBILE_ID`, `APP_SECRET`) |
+| `GRAPH_API_TOKEN`, `MOBILE_ID`, `DEBUG_CHAT_IDS` | `configs.py:25`                     | WhatsApp settings                         |
+| `WEBHOOK_VERIFY_TOKEN`, `APP_SECRET`         | `configs.py:30`                        | Webhook verification and signature check  |
+| `IS_TESTING`, `LOCAL_DEV_URL`, `TEST_WEBHOOK_ENABLED` | `configs.py:36`               | Testing mode                              |
+| `TRUE_VALUES`                                | `configs.py:9`                         | What `env_flag` reads as true             |
+| `env_flag(name)`                             | `configs.py:12`                        | A true/false environment variable         |
+| `required(name)`                             | `configs.py:16`                        | A variable the app cannot start without (`GRAPH_API_TOKEN`, `MOBILE_ID`, `APP_SECRET`) |
 
 ## Strings and languages (`translations.py`)
 
@@ -190,7 +191,7 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `forward_to_local_dev(req)`        | 57   | Best-effort forward of a signed POST to the developer's machine        |
 | `has_valid_signature(req)`         | 74   | Checks Meta's `X-Hub-Signature-256` against `APP_SECRET`               |
 | `require_valid_signature(req)`     | 83   | 401 unless the signature is valid                                      |
-| `still_handling(e)`                | 88   | The route's answer to `StillHandling`: 503, so Meta tries again later  |
+| `still_handling(e)`                | 89   | The route's answer to `StillHandling`: 503, so Meta tries again later  |
 
 ## OpenAI (`openai_wrapper/`)
 

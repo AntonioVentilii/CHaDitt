@@ -4,6 +4,7 @@ import subprocess
 import threading
 import time
 from collections import OrderedDict, deque
+from collections.abc import Callable
 
 from whatsapp_wrapper.audio_utilities import get_ffmpeg_path
 
@@ -13,6 +14,7 @@ VOICE_NOTE_MAX_MINUTES = 10
 SENDERS_KEPT = 5000
 HOUR_SECONDS = 3600
 MINUTE_SECONDS = 60
+VOICE_NOTE_MAX_SECONDS = VOICE_NOTE_MAX_MINUTES * MINUTE_SECONDS
 # What RateLimit.check answers: let through and counted, over the limit and to be told so, or already told.
 ALLOWED, LIMITED, STILL_LIMITED = 'allowed', 'limited', 'still limited'
 FFMPEG_TIMEOUT_SECONDS = 30
@@ -31,7 +33,7 @@ class VoiceNoteTooLong(Exception):
 def audio_seconds(path: str) -> float:
     """How much audio a file holds, measured by decoding it, not by what its header or tags declare, and only up to
     just past VOICE_NOTE_MAX_MINUTES. The same ffmpeg the conversion uses (on PATH, or ffmpeg-downloader's)."""
-    decode_at_most = VOICE_NOTE_MAX_MINUTES * MINUTE_SECONDS + DECODE_MARGIN_SECONDS
+    decode_at_most = VOICE_NOTE_MAX_SECONDS + DECODE_MARGIN_SECONDS
     result = subprocess.run([get_ffmpeg_path(), '-hide_banner', '-i', path, '-t', str(decode_at_most), '-f', 'null',
                              '-'], capture_output=True, check=False, timeout=FFMPEG_TIMEOUT_SECONDS)
     times = FFMPEG_DECODED_TIME.findall(result.stderr)
@@ -42,7 +44,7 @@ def audio_seconds(path: str) -> float:
 
 
 def check_voice_note_length(seconds: float):
-    if seconds > VOICE_NOTE_MAX_MINUTES * MINUTE_SECONDS:
+    if seconds > VOICE_NOTE_MAX_SECONDS:
         raise VoiceNoteTooLong(seconds)
 
 
@@ -51,7 +53,7 @@ class RateLimit:
     counted once, however often Meta sends it again; a sender over the limit is told once."""
 
     def __init__(self, limit: int = MESSAGES_PER_HOUR, window: float = HOUR_SECONDS, senders_kept: int = SENDERS_KEPT,
-                 clock=time.monotonic):
+                 clock: Callable[[], float] = time.monotonic):
         self.limit = limit
         self.window = window
         self.senders_kept = senders_kept

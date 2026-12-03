@@ -4,7 +4,7 @@ import hmac
 import threading
 
 import requests
-from flask import Flask, abort, jsonify, request
+from flask import Flask, Request, abort, jsonify, request
 
 from configs import (APP_SECRET, DEBUG_CHAT_IDS, IS_TESTING, LOCAL_DEV_URL, MOBILE_ID, TEST_WEBHOOK_ENABLED,
                      WEBHOOK_VERIFY_TOKEN)
@@ -54,7 +54,7 @@ def only_about_debug_senders(data: dict) -> bool:
     return not others and bool(people) and all(person in DEBUG_CHAT_IDS for person in people)
 
 
-def forward_to_local_dev(req) -> None:
+def forward_to_local_dev(req: Request) -> None:
     """Best effort: copies a signed webhook to the developer's machine and logs how it went; production answers Meta
     whatever happens here. The caller checks that LOCAL_DEV_URL is set and that the POST is only about debug senders.
     The log lines leave the URL out: it reaches the developer's machine."""
@@ -71,7 +71,7 @@ def forward_to_local_dev(req) -> None:
         print(f"Forwarded to the developer's machine: status {response.status_code}")
 
 
-def has_valid_signature(req) -> bool:
+def has_valid_signature(req: Request) -> bool:
     if not APP_SECRET:
         print("APP_SECRET is not set: rejecting the webhook")
         return False
@@ -80,7 +80,7 @@ def has_valid_signature(req) -> bool:
     return hmac.compare_digest(expected.encode(), req.headers.get(SIGNATURE_HEADER, '').encode())
 
 
-def require_valid_signature(req):
+def require_valid_signature(req: Request):
     if not has_valid_signature(req):
         abort(401)
 

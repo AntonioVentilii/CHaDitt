@@ -41,8 +41,8 @@ end are in the code but must not be copied.
   ([`whatsapp_messages.py:91`](../../whatsapp_messages.py)), which wraps an `interactive` dict in
   `MessageObject(...).base_data` and posts it with the wrapper's public `post_request`:
   `send_buttons` ([`whatsapp_messages.py:100`](../../whatsapp_messages.py)),
-  `send_language_menu` ([`whatsapp_messages.py:112`](../../whatsapp_messages.py)). Titles are cut to
-  the WhatsApp limits with the named constants.
+  `send_language_menu` ([`whatsapp_messages.py:112`](../../whatsapp_messages.py)). Every title is
+  checked against the named limits by `tests/test_translations.py`; the menu's are also cut at send time.
 - A button id encodes what is needed to act without memory: `'<action>:<media id>'`, and for a menu
   row `'translate:<iso>:<media id>'`. `build_reply_id` ([`actions.py:27`](../../actions.py)) writes
   both and `parse_reply_id` ([`actions.py:34`](../../actions.py)) reads them back; never format an
@@ -78,7 +78,7 @@ other download failure is `action_failed`, since a second tap may work. No datab
 ## Errors
 
 - Side calls are best effort: `send_reaction`, `mark_as_read`
-  ([`whatsapp_messages.py:73`](../../whatsapp_messages.py)) and `send_failure`
+  ([`whatsapp_messages.py:67`](../../whatsapp_messages.py)) and `send_failure`
   ([`message_processor.py:265`](../../message_processor.py)) catch `WHATSAPP_ERRORS`, print and carry
   on. A bug (any other exception) still raises.
 - WhatsApp errors keep Meta's answer through `raise_with_meta_error`

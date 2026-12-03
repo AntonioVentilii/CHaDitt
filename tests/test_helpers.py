@@ -7,7 +7,7 @@ import actions
 from actions import (ACTIONS, FALLBACK_TRANSLATION_LANGUAGE, TRANSLATE, action_from_typed_choice, action_title,
                      build_reply_id, needs_target, parse_reply_id, run_action, translation_languages)
 from configs import env_flag, required
-from logs import log_outcome, masked, short_id
+from logs import log_outcome, log_statuses, masked, short_id
 from translations import DEFAULT_LANGUAGE, LANGUAGES, get_localized_message, language_for_wa_id
 from text_format import bold, titled
 from webhook import message_context_id
@@ -147,6 +147,16 @@ class LogMaskingTest(unittest.TestCase):
         self.assertEqual(short_id('wamid.ABCDEFGHIJKL'), '…EFGHIJKL')
         self.assertEqual(masked(''), '?')
         self.assertEqual(short_id(None), '?')
+
+    def test_a_status_line_lists_meta_s_errors(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            errors = [{'code': 131047, 'title': 'Re-engagement'}, {'code': 131026, 'title': 'Undeliverable'}]
+            log_statuses([{'status': 'failed', 'id': 'wamid.ABCDEFGHIJKL', 'errors': errors},
+                          {'status': 'read', 'id': 'wamid.ABCDEFGHIJKL'}])
+        self.assertEqual(out.getvalue().splitlines(),
+                         ['[status] failed …EFGHIJKL 131047 Re-engagement; 131026 Undeliverable',
+                          '[status] read …EFGHIJKL'])
 
     def test_an_outcome_line_keeps_the_text_out(self):
         message = {'from': '393331234567', 'id': 'wamid.ABCDEFGHIJKL', 'text': {'body': 'segreto'}}

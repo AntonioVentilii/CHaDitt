@@ -1,3 +1,5 @@
+import os
+import tempfile
 import unittest
 from unittest import mock
 
@@ -5,6 +7,7 @@ import requests
 from openai import OpenAIError
 
 import message_processor as mp
+from stages import StageError
 from whatsapp_errors import MetaError, raise_with_meta_error
 
 
@@ -44,6 +47,22 @@ class LanguageDetectionFailureTest(unittest.TestCase):
                 mock.patch.object(processor, 'send_failure') as send_failure:
             processor.process_text(message, '39123')
         send_failure.assert_called_once_with('39123', 'wamid.1', 'it')
+
+
+class TranscribeTest(unittest.TestCase):
+    def test_the_audio_files_are_deleted_once_read(self):
+        with tempfile.TemporaryDirectory() as folder:
+            ogg, mp3 = os.path.join(folder, 'v.ogg'), os.path.join(folder, 'v.mp3')
+            for path in (ogg, mp3):
+                open(path, 'w').close()
+            processor = mp.MessageProcessor()
+            processor.whatsapp = mock.Mock()
+            processor.whatsapp.download_media.return_value = ogg
+            with mock.patch.object(mp, 'convert_audio_to_mp3', return_value=mp3), \
+                    mock.patch.object(mp, 'speech_to_text', side_effect=OpenAIError('down')), \
+                    self.assertRaises(StageError):
+                processor.transcribe('media1')
+            self.assertEqual(os.listdir(folder), [])
 
 
 if __name__ == '__main__':

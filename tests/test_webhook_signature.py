@@ -9,7 +9,9 @@ from unittest import mock
 import app
 
 SECRET = 'test-secret'
-BODY = json.dumps({'entry': [{'changes': [{'value': {}}]}]}).encode()
+BODY = json.dumps({'entry': [{'changes': [{'value': {'metadata': {'phone_number_id': app.MOBILE_ID}}}]}]}).encode()
+# A POST of the other app that shares the webhook.
+OTHER_BODY = json.dumps({'entry': [{'changes': [{'value': {'metadata': {'phone_number_id': 'other'}}}]}]}).encode()
 
 
 def signature(body: bytes, secret: str = SECRET) -> str:
@@ -29,8 +31,8 @@ class WebhookTestCase(unittest.TestCase):
         for p in patches:
             self.addCleanup(p.stop)
 
-    def post(self, path: str, headers: dict):
-        return self.client.post(path, data=BODY, content_type='application/json', headers=headers)
+    def post(self, path: str, headers: dict, body: bytes = BODY):
+        return self.client.post(path, data=body, content_type='application/json', headers=headers)
 
 
 class WebhookSignatureTest(WebhookTestCase):
@@ -65,6 +67,18 @@ class WebhookSignatureTest(WebhookTestCase):
             response = self.client.get('/webhook?hub.mode=subscribe&hub.verify_token=token&hub.challenge=42')
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data, b'42')
+        self.assertTrue(response.content_type.startswith('text/plain'))
+
+    def test_verification_fails_with_a_wrong_token(self):
+        with mock.patch.object(app, 'WEBHOOK_VERIFY_TOKEN', 'token'):
+            response = self.client.get('/webhook?hub.mode=subscribe&hub.verify_token=other&hub.challenge=42')
+        self.assertEqual(response.status_code, 403)
+
+    def test_an_unset_token_verifies_nothing(self):
+        for token in (None, ''):
+            with mock.patch.object(app, 'WEBHOOK_VERIFY_TOKEN', token):
+                response = self.client.get('/webhook?hub.mode=subscribe&hub.challenge=42')
+            self.assertEqual(response.status_code, 403, token)
 
     def test_unsigned_webhook_is_not_forwarded(self):
         with mock.patch.object(app, 'IS_TESTING', True), mock.patch.object(app, 'LOCAL_DEV_URL', 'http://dev'), \
@@ -82,6 +96,13 @@ class WebhookSignatureTest(WebhookTestCase):
         self.assertEqual(post.call_args.args, ('http://dev/test/webhook',))
         self.assertEqual(post.call_args.kwargs['headers']['X-Hub-Signature-256'], signature(BODY))
         self.process.assert_called_once()
+
+    def test_another_apps_webhook_is_not_forwarded(self):
+        with mock.patch.object(app, 'IS_TESTING', True), mock.patch.object(app, 'LOCAL_DEV_URL', 'http://dev'), \
+                mock.patch.object(app.requests, 'post') as post:
+            response = self.post('/webhook', {'X-Hub-Signature-256': signature(OTHER_BODY)}, OTHER_BODY)
+        self.assertEqual(response.status_code, 200)
+        post.assert_not_called()
 
     def test_unreachable_local_dev_does_not_stop_production(self):
         with mock.patch.object(app, 'IS_TESTING', True), mock.patch.object(app, 'LOCAL_DEV_URL', 'http://dev'), \

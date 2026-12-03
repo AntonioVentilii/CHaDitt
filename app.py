@@ -36,17 +36,17 @@ def test_message_processor() -> MessageProcessor:
         return build_test_message_processor()
 
 
-def forward_to_local_dev(req):
-    if not LOCAL_DEV_URL:
-        return "LOCAL_DEV_URL is not set", 500
+def forward_to_local_dev(req) -> None:
+    """Best effort: copies a signed webhook to the developer's machine and logs how it went; production answers Meta
+    whatever happens here. The caller checks that LOCAL_DEV_URL is set."""
     local_dev_url = f'{LOCAL_DEV_URL}/test/webhook'
     headers = {'Content-Type': 'application/json', SIGNATURE_HEADER: req.headers.get(SIGNATURE_HEADER, '')}
     try:
         response = requests.post(local_dev_url, headers=headers, data=req.data, timeout=LOCAL_DEV_TIMEOUT_SECONDS)
     except requests.RequestException as e:
         print(f"Failed to forward to local dev url {local_dev_url}: {e}")
-        return
-    print(f"Forwarded to local dev url {local_dev_url} with status code: {response.status_code}")
+    else:
+        print(f"Forwarded to local dev url {local_dev_url} with status code: {response.status_code}")
 
 
 def has_valid_signature(req) -> bool:

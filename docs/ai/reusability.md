@@ -136,7 +136,8 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `TRANSCRIPTIONS_KEPT`, `HANDLED_MESSAGES_KEPT`, `LANGUAGES_KEPT` | `message_processor.py:25` | How much the process remembers |
 | `ALLOWED`, `LIMITED`, `STILL_LIMITED`        | `limits.py:17`                         | What `RateLimit.check` answers            |
 | `MESSAGES_PER_HOUR`, `VOICE_NOTE_MAX_MINUTES` | `limits.py:10`                         | What one sender may cost                  |
-| `SENDERS_KEPT`, `HOUR_SECONDS`, `MINUTE_SECONDS`               | `limits.py:13`                         | How many senders the rate limit remembers; its window |
+| `SENDERS_KEPT`, `HOUR_SECONDS`               | `limits.py:13`                         | How many senders the rate limit remembers; its window |
+| `MINUTE_SECONDS`                             | `limits.py:15`                         | Turns a voice note's minutes into seconds (its length, the limit) |
 | `FFMPEG_DURATION`, `FFMPEG_TIMEOUT_SECONDS`  | `limits.py:18`                         | Reading a duration from ffmpeg            |
 | `IGNORED_TYPES`                              | `message_processor.py:30`              | Message types that get no answer          |
 | `DEBUG_REPLY_PREFIX`                         | `message_processor.py:23`              | Starts every reply on the test route      |

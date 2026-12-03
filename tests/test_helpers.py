@@ -3,7 +3,7 @@ from unittest import mock
 
 import actions
 from actions import (ACTIONS, FALLBACK_TRANSLATION_LANGUAGE, TRANSLATE, action_from_typed_choice, action_title,
-                     needs_target, parse_reply_id, run_action, translation_languages)
+                     build_reply_id, needs_target, parse_reply_id, run_action, translation_languages)
 from configs import env_flag
 from logs import masked, short_id
 from translations import DEFAULT_LANGUAGE, LANGUAGES, get_localized_message, language_for_wa_id
@@ -53,7 +53,11 @@ class ParseReplyIdTest(unittest.TestCase):
         self.assertEqual(parse_reply_id('correct'), ('correct', None, ''))
 
     def test_unknown_language_is_not_a_target(self):
-        self.assertEqual(parse_reply_id('translate:xx:media1'), ('translate', None, 'xx'))
+        self.assertEqual(parse_reply_id('translate:xx:media1'), ('translate', None, 'media1'))
+
+    def test_reads_back_what_build_reply_id_wrote(self):
+        self.assertEqual(parse_reply_id(build_reply_id('correct', 'media1')), ('correct', None, 'media1'))
+        self.assertEqual(parse_reply_id(build_reply_id('translate', 'media1', 'fr')), ('translate', 'fr', 'media1'))
 
 
 class ActionsTest(unittest.TestCase):

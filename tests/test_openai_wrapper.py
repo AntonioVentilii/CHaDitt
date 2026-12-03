@@ -1,8 +1,9 @@
 import unittest
 from unittest import mock
 
-from openai_wrapper import chat
-from openai_wrapper.client import OPENAI_MAX_RETRIES, OPENAI_TIMEOUT_SECONDS, client
+from openai_wrapper import audio, chat
+from openai_wrapper.client import (OPENAI_MAX_RETRIES, OPENAI_TIMEOUT_SECONDS, TRANSCRIPTION_MAX_RETRIES,
+                                   TRANSCRIPTION_TIMEOUT_SECONDS, client)
 from openai_wrapper.models import ACTION_ANSWER_MAX_TOKENS
 
 
@@ -25,6 +26,16 @@ class SimpleQueryTest(unittest.TestCase):
     def test_no_content_is_an_empty_answer(self):
         with self.answer(None):
             self.assertEqual(chat.simple_query('prompt', 'text'), '')
+
+
+class TranscriptionTimeoutTest(unittest.TestCase):
+    def test_a_transcription_has_its_own_timeout_and_no_retry(self):
+        with mock.patch.object(audio.client, 'with_options') as with_options, \
+                mock.patch('builtins.open', mock.mock_open(read_data=b'ogg')):
+            with_options.return_value.audio.transcriptions.create.return_value = mock.Mock(text='ciao')
+            self.assertEqual(audio.speech_to_text('v.mp3'), 'ciao')
+        with_options.assert_called_once_with(timeout=TRANSCRIPTION_TIMEOUT_SECONDS,
+                                             max_retries=TRANSCRIPTION_MAX_RETRIES)
 
 
 class ActionAnswerCapTest(unittest.TestCase):

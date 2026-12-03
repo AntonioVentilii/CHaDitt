@@ -1,10 +1,10 @@
 import time
 
-from actions import ACTIONS, action_title, needs_target, parse_reply_id, run_action
+from actions import ACTIONS, action_title, needs_target, owned_media_id, parse_reply_id, run_action
 from configs import MOBILE_ID
-from limits import ALLOWED, LIMITED, VOICE_NOTE_MAX_MINUTES, RateLimit, VoiceNoteTooLong
+from limits import ALLOWED, LIMITED, RUNNING_PER_SENDER_MAX, VOICE_NOTE_MAX_MINUTES, RateLimit, VoiceNoteTooLong
 from logs import describe, log_outcome, log_statuses, masked, short_id
-from memory import CLAIMED, FINISHED, Once, Recent
+from memory import CLAIMED, FINISHED, Once, Recent, RunningLimit
 from stages import CONVERT, MEASURE, REPLY, StageError, stage
 from text_format import titled
 from transcription import transcribe_voice_note
@@ -51,6 +51,7 @@ class MessageProcessor(TextHandlers):
         self.transcriptions = Recent(TRANSCRIPTIONS_KEPT)
         self.handled_messages = Once(HANDLED_MESSAGES_KEPT)
         self.rate_limit = RateLimit()
+        self.running_per_sender = RunningLimit(RUNNING_PER_SENDER_MAX)
 
     def set_user_language(self, user_id: str, language: str):
         self.user_to_language.set(user_id, language)
@@ -91,6 +92,11 @@ class MessageProcessor(TextHandlers):
         if claim != CLAIMED:
             log_outcome(message['type'], message, f'already {claim}', time.monotonic())
             return claim == FINISHED
+        if not self.running_per_sender.enter(wa_id):
+            # The sender has as many messages running as allowed: Meta brings this one back after the 503.
+            self.handled_messages.release(message['id'])
+            log_outcome(message['type'], message, 'sender busy', time.monotonic())
+            return False
         try:
             if self.within_rate_limit(message, wa_id):
                 self.whatsapp.mark_as_read(message['id'])
@@ -98,6 +104,8 @@ class MessageProcessor(TextHandlers):
         except Exception:
             self.handled_messages.release(message['id'])
             raise
+        finally:
+            self.running_per_sender.leave(wa_id)
         self.handled_messages.finish(message['id'])
         return True
 
@@ -122,8 +130,8 @@ class MessageProcessor(TextHandlers):
             self.process_audio(message, wa_id)
         elif message_type == 'interactive' and message['interactive'].get('type') in ('button_reply', 'list_reply'):
             interactive = message['interactive']
-            action, target, media_id = parse_reply_id(interactive[interactive['type']]['id'])
-            self.process_action(message, wa_id, action, media_id, target)
+            action, target, signed = parse_reply_id(interactive[interactive['type']]['id'])
+            self.process_action(message, wa_id, action, owned_media_id(message['from'], signed), target)
         elif message_type == 'text':
             self.process_text(message, wa_id)
         else:

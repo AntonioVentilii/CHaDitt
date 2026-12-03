@@ -1,7 +1,7 @@
 from whatsapp_wrapper import WhatsAppAPI
 from whatsapp_wrapper.message_object import MessageObject
 
-from actions import ACTIONS, TRANSLATE, build_reply_id
+from actions import ACTIONS, TRANSLATE, build_reply_id, signed_media_id
 from configs import GRAPH_API_TOKEN, MOBILE_ID
 from text_format import bold, titled
 from translations import LANGUAGES, get_localized_message
@@ -103,7 +103,7 @@ class WhatsApp:
             'type': 'button',
             'body': {'text': body},
             'action': {'buttons': [
-                {'type': 'reply', 'reply': {'id': build_reply_id(action, media_id),
+                {'type': 'reply', 'reply': {'id': build_reply_id(action, signed_media_id(to, media_id)),
                                             'title': get_localized_message(language, f'{action}_button')}}
                 for action in ACTIONS
             ]},
@@ -118,7 +118,7 @@ class WhatsApp:
                 'button': get_localized_message(language, 'translate_menu_button')[:BUTTON_TITLE_MAX_CHARS],
                 'sections': [{
                     'title': get_localized_message(language, 'translate_menu_section')[:LIST_ROW_TITLE_MAX_CHARS],
-                    'rows': [{'id': build_reply_id(TRANSLATE, media_id, iso),
+                    'rows': [{'id': build_reply_id(TRANSLATE, signed_media_id(to, media_id), iso),
                               'title': option.label[:LIST_ROW_TITLE_MAX_CHARS]}
                              for iso, option in LANGUAGES.items()],
                 }],

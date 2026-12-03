@@ -56,3 +56,29 @@ class Once:
         """Lets `key` go unhandled, so the next claim takes it again."""
         with self.lock:
             self.running.discard(key)
+
+
+class RunningLimit:
+    """At most `limit` keys of each kind being handled at once, safe across gunicorn's threads."""
+
+    def __init__(self, limit: int):
+        self.limit = limit
+        self.running = {}
+        self.lock = threading.Lock()
+
+    def enter(self, key) -> bool:
+        """Takes one of `key`'s places: False when all `limit` are taken."""
+        with self.lock:
+            count = self.running.get(key, 0)
+            if count >= self.limit:
+                return False
+            self.running[key] = count + 1
+            return True
+
+    def leave(self, key):
+        with self.lock:
+            count = self.running.get(key, 0) - 1
+            if count > 0:
+                self.running[key] = count
+            else:
+                self.running.pop(key, None)

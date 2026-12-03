@@ -1,0 +1,78 @@
+import unittest
+
+from message_processor import ACTIONS, action_from_typed_choice, masked, parse_reply_id, short_id, split_text
+from translations import DEFAULT_LANGUAGE, language_for_wa_id
+
+
+class SplitTextTest(unittest.TestCase):
+    def test_short_text_is_one_piece(self):
+        self.assertEqual(split_text('hello', limit=10), ['hello'])
+
+    def test_cuts_at_a_line_break_in_the_second_half(self):
+        self.assertEqual(split_text('aaaaaa\nbbbb', limit=8), ['aaaaaa', 'bbbb'])
+
+    def test_cuts_at_a_space_when_there_is_no_line_break(self):
+        self.assertEqual(split_text('aaaaaa bbbb', limit=8), ['aaaaaa', 'bbbb'])
+
+    def test_ignores_a_break_in_the_first_half(self):
+        self.assertEqual(split_text('a bbbbbbbbbb', limit=8), ['a bbbbbb', 'bbbb'])
+
+    def test_cuts_hard_without_any_break(self):
+        self.assertEqual(split_text('a' * 20, limit=8), ['a' * 8, 'a' * 8, 'a' * 4])
+
+    def test_every_piece_fits_and_nothing_is_lost(self):
+        text = ' '.join(f'word{i}' for i in range(2000))
+        pieces = split_text(text)
+        self.assertTrue(all(len(piece) <= 4096 for piece in pieces))
+        self.assertEqual(' '.join(pieces).split(), text.split())
+
+
+class ParseReplyIdTest(unittest.TestCase):
+    def test_button(self):
+        self.assertEqual(parse_reply_id('summarize:media1'), ('summarize', None, 'media1'))
+
+    def test_menu_row(self):
+        self.assertEqual(parse_reply_id('translate:fr:media1'), ('translate', 'fr', 'media1'))
+
+    def test_button_sent_before_media_ids(self):
+        self.assertEqual(parse_reply_id('correct'), ('correct', None, ''))
+
+    def test_unknown_language_is_not_a_target(self):
+        self.assertEqual(parse_reply_id('translate:xx:media1'), ('translate', None, 'xx'))
+
+
+class ActionFromTypedChoiceTest(unittest.TestCase):
+    def test_numbers_pick_actions_in_button_order(self):
+        for number, action in enumerate(ACTIONS, start=1):
+            self.assertEqual(action_from_typed_choice(f' {number} '), action)
+
+    def test_anything_else_picks_nothing(self):
+        for text in ('0', str(len(ACTIONS) + 1), 'one', '', '1.5'):
+            self.assertIsNone(action_from_typed_choice(text), text)
+
+
+class LanguageForWaIdTest(unittest.TestCase):
+    def test_longest_calling_code_wins(self):
+        self.assertEqual(language_for_wa_id('17875551234'), 'es')
+        self.assertEqual(language_for_wa_id('12125551234'), 'en')
+
+    def test_countries(self):
+        self.assertEqual(language_for_wa_id('393331234567'), 'it')
+        self.assertEqual(language_for_wa_id('5511912345678'), 'pt')
+        self.assertEqual(language_for_wa_id('4915112345678'), 'de')
+
+    def test_shared_or_unknown_code_gets_the_default(self):
+        self.assertEqual(language_for_wa_id('41791234567'), DEFAULT_LANGUAGE)
+        self.assertEqual(language_for_wa_id('81312345678'), DEFAULT_LANGUAGE)
+
+
+class LogMaskingTest(unittest.TestCase):
+    def test_masks_senders_and_ids(self):
+        self.assertEqual(masked('393331234567'), '…4567')
+        self.assertEqual(short_id('wamid.ABCDEFGHIJKL'), '…EFGHIJKL')
+        self.assertEqual(masked(''), '?')
+        self.assertEqual(short_id(None), '?')
+
+
+if __name__ == '__main__':
+    unittest.main()

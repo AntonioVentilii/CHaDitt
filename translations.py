@@ -191,11 +191,8 @@ def get_localized_message(language_iso: str, message_key: str, **kwargs) -> str:
     return language_messages[message_key].format(**kwargs)
 
 
-def check_supported_language(iso_code: str, language: str) -> tuple[bool, str]:
+def check_supported_language(iso_code: str, current_language: str) -> tuple[bool, str]:
+    """(whether the language asked for is supported, the reply): in that language if so, else in the current one."""
     if iso_code in localized_messages:
-        ret = get_localized_message(iso_code, 'changed_language', language=LANGUAGES[iso_code].label)
-        success = True
-    else:
-        ret = get_localized_message(language, 'language_not_supported', language=iso_code)
-        success = False
-    return success, ret
+        return True, get_localized_message(iso_code, 'changed_language', language=LANGUAGES[iso_code].label)
+    return False, get_localized_message(current_language, 'language_not_supported', language=iso_code)

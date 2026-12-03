@@ -38,6 +38,19 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `send_language_menu(...)`               | 92   | List of languages to translate into |
 | `send_transcription(...)`               | 107  | Transcription with buttons, split when longer than a button body |
 
+## Reading a webhook (`webhook.py`)
+
+| Name                         | Line | What it does                                                                 |
+| ---------------------------- | ---- | ---------------------------------------------------------------------------- |
+| `sender_wa_id(message, contacts)` | 1 | The sender's WhatsApp id: Meta's one contact, else the message's `from` |
+| `read_webhook(data, mobile_id)` | 8 | Messages and statuses of a POST for this number, and how many changes were not |
+
+## Memory (`memory.py`)
+
+| Name                         | Line | What it does                                                                 |
+| ---------------------------- | ---- | ---------------------------------------------------------------------------- |
+| `Recent(size)`               | 5    | A capped, thread-safe map: `set`, `get`, and `claim`/`release` for one thread at a time |
+
 ## Stages of a voice note (`stages.py`)
 
 | Name                         | Line | What it does                                                                 |
@@ -57,25 +70,29 @@ Everything shared that already exists. Search here before writing a helper, a co
 
 | Method                                  | Line | What it does                                                    |
 | --------------------------------------- | ---- | --------------------------------------------------------------- |
-| `get_/set_user_language`                | 37   | A sender's language, defaulting to the one of their number |
-| `get_/set_user_transcription`           | 43   | A transcription by the id of a message that shows it |
-| `transcribe(media_id)`                  | 129  | Download, convert to mp3, transcribe; a failure names its stage |
-| `send_translation_menu(...)`            | 155  | Asks which language to translate into, keeping the transcription |
-| `prefixed(text)`                        | 90   | A text reply with the processor's `reply_prefix` (the test route's) |
-| `reply_with(to, reply_to, language, key)` | 93   | Replies with one message of `translations.py`, prefixed |
-| `answer_context_not_found(...)`         | 97   | Logs and answers a reply whose transcription and voice note are gone |
-| `send_failure(...)`                     | 231  | Best-effort "something went wrong" in the sender's language |
+| `get_/set_user_language`                | 46   | A sender's language, defaulting to the one of their number |
+| `get_/set_user_transcription`           | 52   | A transcription by the id of a message that shows it |
+| `process_message(message, wa_id)`       | 68   | Handles one message once: filters, the retry guard, then `dispatch` |
+| `dispatch(message, wa_id)`              | 92   | Hands a message, by type, to its `process_*` method             |
+| `transcribe(media_id)`                  | 146  | Download, convert to mp3, transcribe; a failure names its stage |
+| `send_translation_menu(...)`            | 172  | Asks which language to translate into, keeping the transcription |
+| `prefixed(text)`                        | 107   | A text reply with the processor's `reply_prefix` (the test route's) |
+| `reply_with(to, reply_to, language, key)` | 110   | Replies with one message of `translations.py`, prefixed |
+| `answer_context_not_found(...)`         | 114   | Logs and answers a reply whose transcription and voice note are gone |
+| `send_failure(...)`                     | 248  | Best-effort "something went wrong" in the sender's language |
 
 ## Constants
 
 | Name                                         | Where                                  | Meaning                                   |
 | -------------------------------------------- | -------------------------------------- | ----------------------------------------- |
-| `PROCESSING_`, `WORKING_`, `DONE_`, `FAILED_REACTION` | `message_processor.py:16`     | The progress emojis                       |
+| `PROCESSING_`, `WORKING_`, `DONE_`, `FAILED_REACTION` | `message_processor.py:18`     | The progress emojis                       |
 | `BUTTONS_BODY_MAX_CHARS`, `BUTTON_TITLE_MAX_CHARS`, `LIST_ROW_TITLE_MAX_CHARS`, `TEXT_BODY_MAX_CHARS` | `whatsapp_messages.py:10` | WhatsApp limits |
 | `META_ERROR_BODY_MAX_CHARS`                  | `whatsapp_errors.py:4`                 | How much of Meta's error to keep          |
 | `FALLBACK_TRANSLATION_LANGUAGE`              | `actions.py:6`                         | Target when the text is already in the default language |
 | `MESSAGES_ENDPOINT`                          | `whatsapp_messages.py:17`              | Graph API endpoint outgoing messages are posted to |
-| `DEBUG_REPLY_PREFIX`                         | `message_processor.py:22`              | Starts every reply on the test route      |
+| `TRANSCRIPTIONS_KEPT`, `HANDLED_MESSAGES_KEPT` | `message_processor.py:26`            | How much the process remembers           |
+| `IGNORED_TYPES`                              | `message_processor.py:29`              | Message types that get no answer          |
+| `DEBUG_REPLY_PREFIX`                         | `message_processor.py:24`              | Starts every reply on the test route      |
 | `ACTIONS`                                    | `actions.py:14`                        | The reply buttons, in order               |
 | `DEFAULT_LANGUAGE`                           | `translations.py:128`                  | `it`                                      |
 | `LANGUAGES`                                  | `translations.py:137`                  | Every supported language, in menu order: its English `name` (for prompts) and its `label` (how it names itself, with a flag) |

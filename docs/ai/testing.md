@@ -5,9 +5,10 @@ dependency), and CI runs them: `python -m unittest discover -s tests -t . -v`. `
 sets dummy credentials, so `app` imports without a `.env`. They cover the webhook signature check,
 the forwarding to a developer's machine in testing mode and the `/test/webhook` gate
 (`test_webhook_signature.py`), which errors are caught where (`test_errors.py`), the stages of a voice
-note (`test_stages.py`), and the pure helpers (`test_helpers.py`: `split_text`, `parse_reply_id`,
-`action_title`, `action_from_typed_choice`, `language_for_wa_id`, `masked`, `short_id`). A new pure
-helper gets its tests there, in the same pull request.
+note (`test_stages.py`), how a webhook is read and a message handled once (`test_webhook.py`), and
+the pure helpers (`test_helpers.py`: `split_text`, `parse_reply_id`, `action_title`,
+`action_from_typed_choice`, `language_for_wa_id`, `masked`, `short_id`). A new pure helper gets its
+tests there, in the same pull request.
 
 ## The CI smoke test
 

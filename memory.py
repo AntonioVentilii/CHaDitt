@@ -4,7 +4,7 @@ from collections import OrderedDict
 
 class Recent:
     """A map that keeps only the `size` keys set most recently, safe across gunicorn's threads: the process's memory
-    of transcriptions and of handled messages, which would otherwise grow until the next restart."""
+    of transcriptions and of the senders' languages, which would otherwise grow until the next restart."""
 
     def __init__(self, size: int):
         self.size = size

@@ -53,7 +53,7 @@ Everything shared that already exists. Search here before writing a helper, a co
 | Name                         | Line | What it does                                                                 |
 | ---------------------------- | ---- | ---------------------------------------------------------------------------- |
 | `Recent(size)`               | 5    | A capped, thread-safe map: `set` and `get`, keeping the `size` most recent keys |
-| `Once(size)`                 | 26   | Each key handled by one thread, once: `claim` ('claimed', 'running' or 'finished'), `finish`, `release`; running keys are never forgotten |
+| `Once(size)`                 | 30   | Each key handled by one thread, once: `claim` ('claimed', 'running' or 'finished'), `finish`, `release`; running keys are never forgotten |
 
 ## Text markup (`text_format.py`)
 
@@ -66,10 +66,10 @@ Everything shared that already exists. Search here before writing a helper, a co
 
 | Name                         | Line | What it does                                                                 |
 | ---------------------------- | ---- | ---------------------------------------------------------------------------- |
-| `VoiceNoteTooLong`           | 18   | A voice note over `VOICE_NOTE_MAX_MINUTES`, with its length                  |
-| `audio_seconds(path)`        | 24   | How long an audio file plays, read from the ffmpeg the conversion uses (`get_ffmpeg_path`) |
-| `check_voice_note_length(seconds)` | 35 | Raises `VoiceNoteTooLong` over the limit                               |
-| `RateLimit(limit, window, senders_kept)` | 40 | Per sender, at most `limit` messages in any `window`, each message id counted once: `check(sender, message_id)` says 'allowed', 'limited' or 'still limited'; `told(sender)` once the sender was warned |
+| `VoiceNoteTooLong`           | 20   | A voice note over `VOICE_NOTE_MAX_MINUTES`, with its length                  |
+| `audio_seconds(path)`        | 26   | How long an audio file plays, read from the ffmpeg the conversion uses (`get_ffmpeg_path`) |
+| `check_voice_note_length(seconds)` | 38 | Raises `VoiceNoteTooLong` over the limit                               |
+| `RateLimit(limit, window, senders_kept)` | 43 | Per sender, at most `limit` messages in any `window`, each message id counted once: `check(sender, message_id)` says 'allowed', 'limited' or 'still limited'; `told(sender)` once the sender was warned |
 
 ## Transcription (`transcription.py`)
 
@@ -120,7 +120,7 @@ Everything shared that already exists. Search here before writing a helper, a co
 
 | Name                                         | Where                                  | Meaning                                   |
 | -------------------------------------------- | -------------------------------------- | ----------------------------------------- |
-| `PROCESSING_`, `WORKING_`, `DONE_`, `FAILED_REACTION` | `message_processor.py:21`     | The progress emojis                       |
+| `PROCESSING_`, `WORKING_`, `DONE_`, `FAILED_REACTION` | `message_processor.py:19`     | The progress emojis                       |
 | `BUTTONS_BODY_MAX_CHARS`, `BUTTON_TITLE_MAX_CHARS`, `LIST_ROW_TITLE_MAX_CHARS`, `TEXT_BODY_MAX_CHARS` | `whatsapp_messages.py:12` | WhatsApp limits |
 | `META_ERROR_BODY_MAX_CHARS`                  | `whatsapp_errors.py:4`                 | How much of Meta's error to keep          |
 | `FALLBACK_TRANSLATION_LANGUAGE`              | `actions.py:7`                         | Target when the text is already in the default language |
@@ -134,20 +134,24 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `ACTIONS`                                    | `actions.py:23`                        | The reply buttons, in order               |
 | `REPLY_ID_SEPARATOR`                         | `actions.py:24`                        | Between the parts of a button or row id   |
 | `TRANSLATE`                                  | `actions.py:16`                        | The action that asks for a language first |
-| `REPLY_BUTTONS_MAX`, `LIST_ROWS_MAX`         | `whatsapp_messages.py:19`              | WhatsApp's 3 reply buttons and 10 list rows (tested against `ACTIONS` and `LANGUAGES`) |
+| `REPLY_BUTTONS_MAX`, `LIST_ROWS_MAX`         | `whatsapp_messages.py:19`              | WhatsApp's most reply buttons and list rows (tested against `ACTIONS` and `LANGUAGES`) |
 | `CLAIMED`, `RUNNING`, `FINISHED`             | `memory.py:27`                         | What `Once.claim` answers                 |
 | `LANGUAGE_ANSWER_MAX_TOKENS`                 | `openai_wrapper/language.py:6`         | Room for the language code in the answer  |
+| `WEBHOOK_MAX_BYTES`                          | `app.py:15`                            | The largest webhook body read; a larger one gets 413 |
 | `SIGNATURE_HEADER`, `SIGNATURE_PREFIX`       | `app.py:21`                            | Meta's webhook signature header           |
+| `TEST_PROCESSOR_LOCK`                        | `app.py:30`                            | Builds the test route's processor once across threads |
 | `LOCAL_DEV_TIMEOUT_SECONDS`                  | `app.py:23`                            | How long a forward to the developer's machine may take |
 | `DEFAULT_LANGUAGE`                           | `translations.py:143`                  | `it`                                      |
 | `LANGUAGES`                                  | `translations.py:152`                  | Every supported language, in menu order: its English `name` (for prompts) and its `label` (how it names itself, with a flag) |
 | `COUNTRY_CALLING_CODE_LANGUAGES`             | `translations.py:166`                  | Calling code to language                  |
+| `LONGEST_CALLING_CODE`                       | `translations.py:185`                  | Where `language_for_wa_id` starts looking |
 | `TRANSCRIPTION_MODEL`, `CHAT_MODEL`, `CHAT_REASONING_EFFORT` | `openai_wrapper/models.py:6` | OpenAI settings                  |
 | `ISO_CODE_LENGTH`                            | `openai_wrapper/language.py:4`         | Length of an ISO 639-1 code               |
 | `OPENAI_TIMEOUT_SECONDS`, `OPENAI_MAX_RETRIES` | `openai_wrapper/client.py:6`         | How long an OpenAI call may take, and its retries |
 | `GRAPH_API_TOKEN`, `MOBILE_ID`, `DEBUG_CHAT_IDS` | `configs.py:24`                     | WhatsApp settings                         |
 | `WEBHOOK_VERIFY_TOKEN`, `APP_SECRET`         | `configs.py:29`                        | Webhook verification and signature check  |
 | `IS_TESTING`, `LOCAL_DEV_URL`, `TEST_WEBHOOK_ENABLED` | `configs.py:34`               | Testing mode                              |
+| `TRUE_VALUES`                                | `configs.py:8`                         | What `env_flag` reads as true             |
 | `env_flag(name)`                             | `configs.py:11`                        | A true/false environment variable         |
 | `required(name)`                             | `configs.py:15`                        | A variable the app cannot start without (`GRAPH_API_TOKEN`, `MOBILE_ID`) |
 
@@ -158,22 +162,24 @@ Everything shared that already exists. Search here before writing a helper, a co
   `header`, `actions_prompt`, `<action>_button`, `<action>_header`, `translate_menu_prompt`,
   `translate_menu_button`, `translate_menu_section`, `choice_not_recognized`, `context_not_found`,
   `action_failed`, `empty_transcription`, `too_many_messages`, `voice_note_too_long`.
-- `language_name(iso)` (line 181): the English name of a language, for a prompt.
-- `get_localized_message(iso, key, **kwargs)` (line 186): a string in a language, falling back to
+- `language_name(iso)` (line 196): the English name of a language, for a prompt.
+- `get_localized_message(iso, key, **kwargs)` (line 201): a string in a language, falling back to
   the default language; raises on an unknown key.
-- `language_for_wa_id(wa_id)` (line 173): a sender's language from the longest matching calling code.
-- `check_supported_language(iso, current_language)` (line 194): whether a requested language is
+- `language_for_wa_id(wa_id)` (line 188): a sender's language from the longest matching calling code.
+- `check_supported_language(iso, current_language)` (line 209): whether a requested language is
   supported, with the reply to send.
 
 ## HTTP (`app.py`)
 
 | Name                               | Line | What it does                                                           |
 | ---------------------------------- | ---- | ---------------------------------------------------------------------- |
-| `test_message_processor()`         | 33   | The test route's processor, built once on first use                    |
-| `addressed_only_to_this_bot(data)` | 40   | Whether every change of a POST is for `MOBILE_ID`, so it may be forwarded |
-| `forward_to_local_dev(req)`        | 48   | Best-effort forward of a signed POST to the developer's machine        |
-| `has_valid_signature(req)`         | 62   | Checks Meta's `X-Hub-Signature-256` against `APP_SECRET`               |
-| `require_valid_signature(req)`     | 70   | 401 unless the signature is valid                                      |
+| `build_test_message_processor()`   | 34   | Builds the test route's processor (cached; call `test_message_processor`) |
+| `test_message_processor()`         | 38   | The test route's processor, built once on first use, under `TEST_PROCESSOR_LOCK` |
+| `only_about_debug_senders(data)`   | 45   | Whether a POST may go to the developer's machine: every change for `MOBILE_ID`, every message from and status to a `DEBUG_CHAT_IDS` sender |
+| `forward_to_local_dev(req)`        | 54   | Best-effort forward of a signed POST to the developer's machine        |
+| `has_valid_signature(req)`         | 68   | Checks Meta's `X-Hub-Signature-256` against `APP_SECRET`               |
+| `require_valid_signature(req)`     | 76   | 401 unless the signature is valid                                      |
+| `still_handling(e)`                | 82   | The route's answer to `StillHandling`: 503, so Meta tries again later  |
 
 ## OpenAI (`openai_wrapper/`)
 
@@ -184,6 +190,7 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `simple_query(prompt, text, max_completion_tokens)` (`chat.py:5`) | One system prompt plus the text, returns the answer |
 | `correct_text`, `summarize_text`, `translate_text` (`chat.py:21`) | The three actions             |
 | `get_intended_language_iso(text)` (`language.py:13`) | The ISO code of the language a text asks for; `NoLanguageCode` when the answer has none |
+| `NoLanguageCode` (`language.py:9`)               | The model's answer held no language code         |
 
 ## From `whatsapp-wrapper`
 

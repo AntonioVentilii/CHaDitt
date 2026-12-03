@@ -15,7 +15,7 @@ actions.py             ACTIONS and their OpenAI calls (ACTION_FUNCTIONS), the bu
 text_format.py         WhatsApp's markup: bold, and a title over a body (titled)
 logs.py                the log lines: log_outcome, log_statuses, masked, short_id, describe
 webhook.py             read_webhook: the messages and statuses of a POST addressed to this bot's number
-memory.py              Recent: a capped, thread-safe map (transcriptions); Once: each message id handled once
+memory.py              Recent: a capped, thread-safe map (transcriptions, languages); Once: each message id handled once
 limits.py              what one sender may cost: RateLimit (messages an hour), a voice note's length (ffmpeg)
 transcription.py       transcribe_voice_note: a voice note to text in stages (download, measure, convert, transcribe)
 translations.py        user-facing strings per language, language labels, calling code to language
@@ -34,7 +34,7 @@ scripts/               shell scripts for Heroku testing mode and ngrok, run from
 ## Direction of imports
 
 ```
-app.py ─┬─▶ configs.py
+app.py ─┬─▶ configs.py, webhook.py
         └─▶ message_processor.py ─┬─▶ whatsapp_messages.py ─▶ actions.py, configs.py, translations.py,
                                   │                           logs.py, text_format.py, whatsapp_errors.py
                                   ├─▶ actions.py ─▶ translations.py, text_format.py, openai_wrapper.chat
@@ -69,5 +69,5 @@ app.py ─┬─▶ configs.py
 | a pure helper on button ids or actions             | `actions.py`; on log lines, `logs.py`                          |
 | an HTTP route                                      | `app.py`                                                       |
 
-Every Python file stays under 300 lines (the quality gate fails over it): when one gets close, split
+Every Python file stays within `MAX_LINES` (`ci.yml`; the quality gate fails over it): when one gets close, split
 it by purpose the way `message_processor.py` was split, in its own pull request.

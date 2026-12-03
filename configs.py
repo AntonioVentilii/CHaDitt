@@ -15,7 +15,7 @@ def env_flag(name: str) -> bool:
 # WhatsApp
 GRAPH_API_TOKEN = os.getenv('GRAPH_API_TOKEN')
 MOBILE_ID = os.getenv('MOBILE_ID')
-DEBUG_CHAT_IDS = os.getenv('DEBUG_CHAT_IDS', '').split(',')
+DEBUG_CHAT_IDS = [chat_id.strip() for chat_id in os.getenv('DEBUG_CHAT_IDS', '').split(',') if chat_id.strip()]
 
 # The webhook: Meta's verification token, and the app secret Meta signs every POST with.
 WEBHOOK_VERIFY_TOKEN = os.getenv('WEBHOOK_VERIFY_TOKEN')

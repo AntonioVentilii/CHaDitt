@@ -15,7 +15,6 @@ app = Flask(__name__)
 
 load_dotenv()
 
-OPENAI_API_KEY = os.getenv('OPENAI_API_KEY')
 WEBHOOK_VERIFY_TOKEN = os.getenv('WEBHOOK_VERIFY_TOKEN')
 # Meta signs every webhook POST with the app secret: X-Hub-Signature-256 = 'sha256=' + HMAC-SHA256(body).
 APP_SECRET = os.getenv('APP_SECRET', '')

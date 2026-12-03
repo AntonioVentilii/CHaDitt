@@ -7,32 +7,33 @@ Everything shared that already exists. Search here before writing a helper, a co
 
 | Name                         | Line | What it does                                                                 |
 | ---------------------------- | ---- | ---------------------------------------------------------------------------- |
-| `masked(sender)`             | 40   | Last four digits of a WhatsApp id, for logs                                  |
-| `short_id(message_id)`       | 45   | Last eight characters of a message id, for logs                              |
-| `raise_with_meta_error`      | 49   | `WhatsAppAPI` error handler that keeps Meta's answer                         |
-| `log_outcome(kind, ...)`     | 54   | The one log line per outcome, with elapsed time                              |
-| `log_statuses(statuses)`     | 59   | One log line per delivery status, with Meta's error codes                    |
-| `describe(e)`                | 65   | `Type: message` of an exception, for logs                                    |
-| `split_text(text, limit)`    | 69   | Cuts a text into WhatsApp-sized pieces at a line break or a space            |
-| `parse_reply_id(reply_id)`   | 85   | `(action, target language, media id)` of a button or menu row id             |
-| `translation_languages(iso)` | 94   | Language name to translate into, and the fallback when already in it         |
-| `run_action(action, text, target)` | 101 | Dispatches an action name to its OpenAI function                         |
-| `action_from_typed_choice(text)` | 111 | `1`, `2`, `3` typed in reply to a transcription, as an action            |
+| `masked(sender)`             | 42   | Last four digits of a WhatsApp id, for logs                                  |
+| `short_id(message_id)`       | 47   | Last eight characters of a message id, for logs                              |
+| `raise_with_meta_error`      | 51   | `WhatsAppAPI` error handler that keeps Meta's answer                         |
+| `log_outcome(kind, ...)`     | 56   | The one log line per outcome, with elapsed time                              |
+| `log_statuses(statuses)`     | 61   | One log line per delivery status, with Meta's error codes                    |
+| `describe(e)`                | 67   | `Type: message` of an exception, for logs                                    |
+| `split_text(text, limit)`    | 71   | Cuts a text into WhatsApp-sized pieces at a line break or a space            |
+| `parse_reply_id(reply_id)`   | 87   | `(action, target language, media id)` of a button or menu row id             |
+| `translation_languages(iso)` | 96   | Language name to translate into, and the fallback when already in it         |
+| `run_action(action, text, target)` | 103 | Dispatches an action name to its OpenAI function                         |
+| `action_from_typed_choice(text)` | 113 | `1`, `2`, `3` typed in reply to a transcription, as an action            |
 
 ## `MessageProcessor` methods
 
 | Method                                  | Line | What it does                                                    |
 | --------------------------------------- | ---- | --------------------------------------------------------------- |
-| `get_/set_user_language`                | 130  | A sender's language, defaulting to the one of their number      |
-| `get_/set_user_transcription`           | 136  | A transcription by the id of a message that shows it            |
-| `send_reaction`, `mark_as_read`         | 145  | Best-effort side calls                                          |
-| `send_text(to, text, reply_to)`         | 157  | Text reply, split and chained when long; returns the ids        |
-| `send_buttons(...)`                     | 167  | Body with one reply button per action                           |
-| `send_language_menu(...)`               | 183  | List of languages to translate into                             |
-| `send_transcription(...)`               | 202  | Transcription with buttons, split when longer than a button body |
-| `transcribe(media_id, progress)`        | 288  | Download, convert to mp3, transcribe; records the stage reached |
-| `prefixed(text)`                        | 256  | A text reply with the processor's `reply_prefix` (the test route's) |
-| `send_failure(...)`                     | 394  | Best-effort "something went wrong" in the sender's language     |
+| `get_/set_user_language`                | 132  | A sender's language, defaulting to the one of their number      |
+| `get_/set_user_transcription`           | 138  | A transcription by the id of a message that shows it            |
+| `send_reaction`, `mark_as_read`         | 147  | Best-effort side calls                                          |
+| `send_text(to, text, reply_to)`         | 159  | Text reply, split and chained when long; returns the ids        |
+| `send_interactive(to, reply_to, interactive)` | 169 | An interactive message (buttons or list); returns its id |
+| `send_buttons(...)`                     | 178  | Body with one reply button per action                           |
+| `send_language_menu(...)`               | 190  | List of languages to translate into                             |
+| `send_transcription(...)`               | 205  | Transcription with buttons, split when longer than a button body |
+| `transcribe(media_id, progress)`        | 290  | Download, convert to mp3, transcribe; records the stage reached |
+| `prefixed(text)`                        | 258  | A text reply with the processor's `reply_prefix` (the test route's) |
+| `send_failure(...)`                     | 396  | Best-effort "something went wrong" in the sender's language     |
 
 ## Constants
 
@@ -42,15 +43,16 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `BUTTONS_BODY_MAX_CHARS`, `BUTTON_TITLE_MAX_CHARS`, `LIST_ROW_TITLE_MAX_CHARS`, `TEXT_BODY_MAX_CHARS` | `message_processor.py:21` | WhatsApp limits |
 | `META_ERROR_BODY_MAX_CHARS`                  | `message_processor.py:19`              | How much of Meta's error to keep          |
 | `FALLBACK_TRANSLATION_LANGUAGE`              | `message_processor.py:27`              | Target when the text is already in the default language |
-| `DEBUG_REPLY_PREFIX`                         | `message_processor.py:29`              | Starts every reply on the test route      |
-| `ACTIONS`                                    | `message_processor.py:37`              | The reply buttons, in order               |
+| `MESSAGES_ENDPOINT`                          | `message_processor.py:29`              | Graph API endpoint outgoing messages are posted to |
+| `DEBUG_REPLY_PREFIX`                         | `message_processor.py:31`              | Starts every reply on the test route      |
+| `ACTIONS`                                    | `message_processor.py:39`              | The reply buttons, in order               |
 | `DEFAULT_LANGUAGE`                           | `translations.py:132`                  | `it`                                      |
-| `LANGUAGE_LABELS`                            | `translations.py:137`                  | How each language names itself, with a flag |
-| `COUNTRY_CALLING_CODE_LANGUAGES`             | `translations.py:151`                  | Calling code to language                  |
+| `LANGUAGE_LABELS`                            | `translations.py:135`                  | How each language names itself, with a flag |
+| `COUNTRY_CALLING_CODE_LANGUAGES`             | `translations.py:149`                  | Calling code to language                  |
 | `TRANSCRIPTION_MODEL`, `CHAT_MODEL`, `CHAT_REASONING_EFFORT` | `openai_wrapper/models.py:6` | OpenAI settings                  |
 | `ISO_CODE_LENGTH`                            | `openai_wrapper/language.py:4`         | Length of an ISO 639-1 code               |
 | `GRAPH_API_TOKEN`, `MOBILE_ID`, `DEBUG_CHAT_IDS` | `configs.py:7`                     | WhatsApp settings                         |
-| `IS_TESTING`, `LOCAL_DEV_URL`, `WEBHOOK_VERIFY_TOKEN`, `APP_SECRET`, `TEST_WEBHOOK_ENABLED` | `app.py:19` | Webhook verification, signature check and testing mode |
+| `IS_TESTING`, `LOCAL_DEV_URL`, `WEBHOOK_VERIFY_TOKEN`, `APP_SECRET`, `TEST_WEBHOOK_ENABLED` | `app.py:18` | Webhook verification, signature check and testing mode |
 
 ## Strings and languages (`translations.py`)
 
@@ -59,10 +61,10 @@ Everything shared that already exists. Search here before writing a helper, a co
   `header`, `actions_prompt`, `<action>_button`, `<action>_header`, `translate_menu_prompt`,
   `translate_menu_button`, `translate_menu_section`, `choice_not_recognized`, `context_not_found`,
   `action_failed`.
-- `get_localized_message(iso, key, **kwargs)` (line 181): a string in a language, falling back to
+- `get_localized_message(iso, key, **kwargs)` (line 179): a string in a language, falling back to
   the default language; raises on an unknown key.
-- `language_for_wa_id(wa_id)` (line 173): a sender's language from the longest matching calling code.
-- `check_supported_language(iso, language)` (line 189): whether a requested language is supported,
+- `language_for_wa_id(wa_id)` (line 171): a sender's language from the longest matching calling code.
+- `check_supported_language(iso, language)` (line 187): whether a requested language is supported,
   with the reply to send.
 
 ## OpenAI (`openai_wrapper/`)
@@ -76,7 +78,7 @@ Everything shared that already exists. Search here before writing a helper, a co
 
 ## From `whatsapp-wrapper`
 
-`WhatsAppAPI` (send text, reaction, mark as read, get media, `banned_users`), `MessageObject`
-(the base of every outgoing message) and `audio_utilities.convert_audio_to_mp3` (ffmpeg). The
+`WhatsAppAPI` (send text, reaction, mark as read, get media, `banned_users`, and `post_request` for
+the interactive messages it has no method for), `MessageObject` (the base of every outgoing message) and `audio_utilities.convert_audio_to_mp3` (ffmpeg). The
 package is Antonio's (AntonioVentilii/whatsapp-wrapper): a missing WhatsApp feature is added there
 and released, not reimplemented here.

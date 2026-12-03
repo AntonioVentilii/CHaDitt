@@ -12,8 +12,8 @@ the bot (PR #4). Treat these as deploys.
    `uv pip compile requirements.in -o requirements.txt --python-version 3.14 --python-platform x86_64-unknown-linux-gnu`.
    Never edit `requirements.txt` by hand.
 3. Install the lock in a clean venv and run the smoke test ([`testing.md`](../testing.md)).
-4. For `whatsapp-wrapper`, read its release notes: the code uses `MessageObject.base_data` and the
-   private `_send_message`, which can change without notice.
+4. For `whatsapp-wrapper`, read its release notes: the code uses `MessageObject.base_data`,
+   `post_request` and `mobile_url` to send interactive messages (`send_interactive`).
 
 Dependabot opens `chore(deps)` pull requests for transitive security bumps; they need only a green
 smoke test.

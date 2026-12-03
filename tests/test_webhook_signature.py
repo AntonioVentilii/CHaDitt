@@ -141,6 +141,15 @@ class WebhookSignatureTest(WebhookTestCase):
         self.assertEqual(response.status_code, 413)
         self.process.assert_not_called()
 
+    def test_a_slow_answer_from_local_dev_counts_as_delivered(self):
+        with mock.patch.object(app, 'IS_TESTING', True), mock.patch.object(app, 'LOCAL_DEV_URL', 'http://dev'), \
+                mock.patch.object(app.requests, 'post', side_effect=app.requests.ReadTimeout('slow')) as post:
+            response = self.post('/webhook', {'X-Hub-Signature-256': signature(BODY)})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(post.call_args.kwargs['timeout'], (app.LOCAL_DEV_TIMEOUT_SECONDS,
+                                                            app.LOCAL_DEV_ANSWER_WAIT_SECONDS))
+        self.process.assert_called_once()
+
     def test_unreachable_local_dev_does_not_stop_production(self):
         with mock.patch.object(app, 'IS_TESTING', True), mock.patch.object(app, 'LOCAL_DEV_URL', 'http://dev'), \
                 mock.patch.object(app.requests, 'post', side_effect=app.requests.ConnectionError('down')):

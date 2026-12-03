@@ -8,6 +8,7 @@ from actions import action_from_typed_choice
 from logs import describe, log_outcome
 from openai_wrapper.language import NoLanguageCode, get_intended_language_iso
 from translations import check_supported_language
+from webhook import message_context_id
 
 
 class TextHandlers:
@@ -16,7 +17,7 @@ class TextHandlers:
 
     def process_text(self, message: dict, wa_id: str):
         """A text in reply to a transcription picks an action; any other text asks for a language."""
-        if message.get('context', {}).get('id'):
+        if message_context_id(message):
             self.process_typed_choice(message, wa_id)
         else:
             self.process_language_request(message, wa_id)

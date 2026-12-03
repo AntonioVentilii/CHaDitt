@@ -4,7 +4,8 @@ from unittest import mock
 import limits
 import message_processor as mp
 import transcription
-from limits import MESSAGES_PER_HOUR, VOICE_NOTE_MAX_MINUTES, RateLimit, VoiceNoteTooLong, check_voice_note_length
+from limits import (ALLOWED, LIMITED, MESSAGES_PER_HOUR, STILL_LIMITED, VOICE_NOTE_MAX_MINUTES, RateLimit,
+                    VoiceNoteTooLong, check_voice_note_length)
 from whatsapp_errors import MetaError
 
 
@@ -20,27 +21,32 @@ class RateLimitTest(unittest.TestCase):
     def test_lets_the_limit_through_then_tells_once(self):
         rate_limit = RateLimit(limit=2, window=60, clock=Clock())
         states = [rate_limit.check('39123', f'wamid.{number}') for number in range(4)]
-        self.assertEqual(states, ['allowed', 'allowed', 'limited', 'limited'])
-        rate_limit.told('39123')
-        self.assertEqual(rate_limit.check('39123', 'wamid.5'), 'still limited')
+        self.assertEqual(states, [ALLOWED, ALLOWED, LIMITED, STILL_LIMITED])
+
+    def test_a_warning_that_failed_to_go_out_is_given_again(self):
+        rate_limit = RateLimit(limit=1, window=60, clock=Clock())
+        rate_limit.check('39123', 'wamid.1')
+        self.assertEqual(rate_limit.check('39123', 'wamid.2'), LIMITED)
+        rate_limit.untell('39123')
+        self.assertEqual(rate_limit.check('39123', 'wamid.3'), LIMITED)
 
     def test_a_message_sent_again_is_counted_once(self):
         rate_limit = RateLimit(limit=1, window=60, clock=Clock())
-        self.assertEqual([rate_limit.check('39123', 'wamid.1') for _ in range(3)], ['allowed'] * 3)
-        self.assertEqual(rate_limit.check('39123', 'wamid.2'), 'limited')
+        self.assertEqual([rate_limit.check('39123', 'wamid.1') for _ in range(3)], [ALLOWED] * 3)
+        self.assertEqual(rate_limit.check('39123', 'wamid.2'), LIMITED)
 
     def test_counts_each_sender_apart(self):
         rate_limit = RateLimit(limit=1, window=60, clock=Clock())
-        self.assertEqual([rate_limit.check('a', 'wamid.1'), rate_limit.check('b', 'wamid.2')], ['allowed', 'allowed'])
+        self.assertEqual([rate_limit.check('a', 'wamid.1'), rate_limit.check('b', 'wamid.2')], [ALLOWED, ALLOWED])
 
     def test_lets_through_again_once_the_window_moves_on(self):
         clock = Clock()
         rate_limit = RateLimit(limit=1, window=60, clock=clock)
         rate_limit.check('39123', 'wamid.1')
-        self.assertEqual(rate_limit.check('39123', 'wamid.2'), 'limited')
+        self.assertEqual(rate_limit.check('39123', 'wamid.2'), LIMITED)
         clock.now = 61
-        self.assertEqual(rate_limit.check('39123', 'wamid.2'), 'allowed')
-        self.assertEqual(rate_limit.check('39123', 'wamid.3'), 'limited')
+        self.assertEqual(rate_limit.check('39123', 'wamid.2'), ALLOWED)
+        self.assertEqual(rate_limit.check('39123', 'wamid.3'), LIMITED)
 
     def test_remembers_only_the_senders_seen_most_recently(self):
         rate_limit = RateLimit(limit=1, window=60, senders_kept=2, clock=Clock())

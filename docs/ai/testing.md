@@ -26,7 +26,7 @@ request and on `main`, and Heroku waits for it before deploying:
 Run the same locally before a pull request:
 
 ```bash
-GRAPH_API_TOKEN=x MOBILE_ID=x OPENAI_API_KEY=x python -c "import app"
+GRAPH_API_TOKEN=x MOBILE_ID=x OPENAI_API_KEY=x APP_SECRET=x python -c "import app"
 python -m unittest discover -s tests -t .
 ```
 

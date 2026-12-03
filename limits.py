@@ -12,6 +12,9 @@ VOICE_NOTE_MAX_MINUTES = 10
 # How many senders the rate limit remembers; the one seen least recently is forgotten first.
 SENDERS_KEPT = 5000
 HOUR_SECONDS = 3600
+MINUTE_SECONDS = 60
+# What RateLimit.check answers: let through and counted, over the limit and to be told so, or already told.
+ALLOWED, LIMITED, STILL_LIMITED = 'allowed', 'limited', 'still limited'
 FFMPEG_TIMEOUT_SECONDS = 30
 # ffmpeg prints 'Duration: 00:01:02.34' for any audio it can read.
 FFMPEG_DURATION = re.compile(rb'Duration: (\d+):(\d{2}):(\d{2}(?:\.\d+)?)')
@@ -32,11 +35,11 @@ def audio_seconds(path: str) -> float:
     if not match:
         raise ValueError('ffmpeg reports no duration')
     hours, minutes, seconds = match.groups()
-    return int(hours) * HOUR_SECONDS + int(minutes) * 60 + float(seconds)
+    return int(hours) * HOUR_SECONDS + int(minutes) * MINUTE_SECONDS + float(seconds)
 
 
 def check_voice_note_length(seconds: float):
-    if seconds > VOICE_NOTE_MAX_MINUTES * 60:
+    if seconds > VOICE_NOTE_MAX_MINUTES * MINUTE_SECONDS:
         raise VoiceNoteTooLong(seconds)
 
 
@@ -55,27 +58,27 @@ class RateLimit:
         self.lock = threading.Lock()
 
     def check(self, sender: str, message_id: str) -> str:
-        """'allowed' (and counted, once per message id); else 'limited' until the sender is told, then
-        'still limited'."""
+        """ALLOWED (and counted, once per message id); else LIMITED for the one message that tells the sender, then
+        STILL_LIMITED. Marked as told here, under the lock, so two messages at once cannot both tell them."""
         now = self.clock()
         with self.lock:
             counted, told = self.senders.pop(sender, None) or [deque(), False]
             while counted and counted[0][0] <= now - self.window:
                 counted.popleft()
             if any(counted_id == message_id for _, counted_id in counted):
-                state = 'allowed'
+                state = ALLOWED
             elif len(counted) < self.limit:
                 counted.append((now, message_id))
-                state, told = 'allowed', False
+                state, told = ALLOWED, False
             else:
-                state = 'still limited' if told else 'limited'
+                state, told = (STILL_LIMITED if told else LIMITED), True
             self.senders[sender] = [counted, told]
             while len(self.senders) > self.senders_kept:
                 self.senders.popitem(last=False)
             return state
 
-    def told(self, sender: str):
-        """The sender got the 'too many messages' answer: the next messages over the limit get nothing."""
+    def untell(self, sender: str):
+        """The 'too many messages' answer failed to go out: the next message over the limit tells the sender."""
         with self.lock:
             if sender in self.senders:
-                self.senders[sender][1] = True
+                self.senders[sender][1] = False

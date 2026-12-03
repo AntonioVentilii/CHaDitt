@@ -1,3 +1,5 @@
+import contextlib
+import io
 import unittest
 from unittest import mock
 
@@ -5,10 +7,11 @@ import actions
 from actions import (ACTIONS, FALLBACK_TRANSLATION_LANGUAGE, TRANSLATE, action_from_typed_choice, action_title,
                      build_reply_id, needs_target, parse_reply_id, run_action, translation_languages)
 from configs import env_flag, required
-from logs import masked, short_id
+from logs import log_outcome, masked, short_id
 from translations import DEFAULT_LANGUAGE, LANGUAGES, get_localized_message, language_for_wa_id
 from text_format import bold, titled
-from whatsapp_messages import split_text
+from webhook import message_context_id
+from whatsapp_messages import sent_message_id, split_text
 
 
 class SplitTextTest(unittest.TestCase):
@@ -144,6 +147,22 @@ class LogMaskingTest(unittest.TestCase):
         self.assertEqual(short_id('wamid.ABCDEFGHIJKL'), '…EFGHIJKL')
         self.assertEqual(masked(''), '?')
         self.assertEqual(short_id(None), '?')
+
+    def test_an_outcome_line_keeps_the_text_out(self):
+        message = {'from': '393331234567', 'id': 'wamid.ABCDEFGHIJKL', 'text': {'body': 'segreto'}}
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), mock.patch('time.monotonic', return_value=11.5):
+            log_outcome('text', message, 'ok', 10.0, '3 chars')
+        self.assertEqual(out.getvalue(), '[text] …4567 …EFGHIJKL ok 1.5s 3 chars\n')
+
+
+class MetaPayloadTest(unittest.TestCase):
+    def test_the_id_of_the_message_a_reply_points_to(self):
+        self.assertEqual(message_context_id({'context': {'id': 'wamid.T'}}), 'wamid.T')
+        self.assertIsNone(message_context_id({}))
+
+    def test_the_id_of_a_sent_message(self):
+        self.assertEqual(sent_message_id({'messages': [{'id': 'wamid.S'}]}), 'wamid.S')
 
 
 if __name__ == '__main__':

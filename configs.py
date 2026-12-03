@@ -27,7 +27,7 @@ DEBUG_CHAT_IDS = [chat_id.strip() for chat_id in os.getenv('DEBUG_CHAT_IDS', '')
 
 # The webhook: Meta's verification token, and the app secret Meta signs every POST with.
 WEBHOOK_VERIFY_TOKEN = os.getenv('WEBHOOK_VERIFY_TOKEN')
-APP_SECRET = os.getenv('APP_SECRET', '')
+APP_SECRET = required('APP_SECRET')
 
 # Testing mode: production forwards every webhook to LOCAL_DEV_URL (set by scripts/turn_on_testing.sh), and the
 # developer's machine opens the test route. TEST_WEBHOOK_ENABLED is set only there, never on Heroku.

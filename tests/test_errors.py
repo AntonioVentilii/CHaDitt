@@ -79,6 +79,15 @@ class TranscribeTest(unittest.TestCase):
         transcribe.assert_called_once()
         self.assertEqual(processor.get_user_transcription('39123', 'wamid.T'), ('ciao', 'wamid.T'))
 
+    def test_a_file_that_cannot_be_measured_is_answered_not_retried(self):
+        processor = mp.MessageProcessor()
+        processor.whatsapp = mock.Mock()
+        message = {'id': 'wamid.1', 'from': '39123', 'type': 'audio', 'audio': {'id': 'media1'}}
+        with mock.patch.object(processor, 'transcribe', side_effect=StageError('measure')), \
+                mock.patch.object(processor, 'send_failure') as send_failure:
+            processor.process_audio(message, '39123')
+        send_failure.assert_called_once()
+
 
 if __name__ == '__main__':
     unittest.main()

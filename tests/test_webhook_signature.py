@@ -68,6 +68,11 @@ class WebhookSignatureTest(WebhookTestCase):
         self.assertEqual(response.status_code, 401)
         self.process.assert_not_called()
 
+    def test_a_signature_outside_ascii_is_rejected_not_an_error(self):
+        response = self.post('/webhook', {'X-Hub-Signature-256': 'sha256=\u00e9'})
+        self.assertEqual(response.status_code, 401)
+        self.process.assert_not_called()
+
     def test_unset_secret_rejects_everything(self):
         with mock.patch.object(app, 'APP_SECRET', ''):
             response = self.post('/webhook', {'X-Hub-Signature-256': signature(BODY, '')})

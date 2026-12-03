@@ -76,7 +76,8 @@ def has_valid_signature(req) -> bool:
         print("APP_SECRET is not set: rejecting the webhook")
         return False
     expected = SIGNATURE_PREFIX + hmac.new(APP_SECRET.encode(), req.get_data(), hashlib.sha256).hexdigest()
-    return hmac.compare_digest(expected, req.headers.get(SIGNATURE_HEADER, ''))
+    # Bytes, not str: compare_digest raises on a str with a character outside ASCII, which anyone can send.
+    return hmac.compare_digest(expected.encode(), req.headers.get(SIGNATURE_HEADER, '').encode())
 
 
 def require_valid_signature(req):

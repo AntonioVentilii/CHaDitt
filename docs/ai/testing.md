@@ -21,7 +21,8 @@ request and on `main`, and Heroku waits for it before deploying:
 2. `import app` with dummy credentials, the way gunicorn loads it.
 3. Run the unit tests.
 4. Generate an ogg/opus voice note, measure it with `audio_seconds` (the real ffmpeg, which the unit
-   tests mock) and convert it to mp3 with `convert_audio_to_mp3`.
+   tests mock), also one whose tag claims a shorter length, and convert it to mp3 with
+   `convert_audio_to_mp3`.
 
 Run the same locally before a pull request:
 

@@ -3,6 +3,7 @@ from unittest import mock
 
 from openai_wrapper import chat
 from openai_wrapper.client import OPENAI_MAX_RETRIES, OPENAI_TIMEOUT_SECONDS, client
+from openai_wrapper.models import ACTION_ANSWER_MAX_TOKENS
 
 
 class ClientTest(unittest.TestCase):
@@ -24,6 +25,16 @@ class SimpleQueryTest(unittest.TestCase):
     def test_no_content_is_an_empty_answer(self):
         with self.answer(None):
             self.assertEqual(chat.simple_query('prompt', 'text'), '')
+
+
+class ActionAnswerCapTest(unittest.TestCase):
+    def test_every_action_caps_its_answer(self):
+        calls = ((chat.correct_text, ('testo',)), (chat.summarize_text, ('testo',)),
+                 (chat.translate_text, ('testo', 'French', 'English')))
+        for function, args in calls:
+            with mock.patch.object(chat, 'simple_query', return_value='ok') as query:
+                function(*args)
+            self.assertEqual(query.call_args.args[2], ACTION_ANSWER_MAX_TOKENS, function.__name__)
 
 
 if __name__ == '__main__':

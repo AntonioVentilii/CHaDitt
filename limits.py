@@ -16,8 +16,10 @@ MINUTE_SECONDS = 60
 # What RateLimit.check answers: let through and counted, over the limit and to be told so, or already told.
 ALLOWED, LIMITED, STILL_LIMITED = 'allowed', 'limited', 'still limited'
 FFMPEG_TIMEOUT_SECONDS = 30
-# ffmpeg prints 'Duration: 00:01:02.34' for any audio it can read.
-FFMPEG_DURATION = re.compile(rb'Duration: (\d+):(\d{2}):(\d{2}(?:\.\d+)?)')
+# While it decodes, ffmpeg prints how much audio it has decoded so far ('time=00:01:02.34'); the last one is the total.
+FFMPEG_DECODED_TIME = re.compile(rb'time=(\d+):(\d{2}):(\d{2}(?:\.\d+)?)')
+# Decoding stops this far past the limit: enough to know a voice note is over it, without decoding all of it.
+DECODE_MARGIN_SECONDS = 1
 
 
 class VoiceNoteTooLong(Exception):
@@ -27,14 +29,15 @@ class VoiceNoteTooLong(Exception):
 
 
 def audio_seconds(path: str) -> float:
-    """How long an audio file plays, as ffmpeg reads it: the same ffmpeg the conversion uses (on PATH, or the one
-    ffmpeg-downloader installed)."""
-    result = subprocess.run([get_ffmpeg_path(), '-hide_banner', '-i', path], capture_output=True, check=False,
-                            timeout=FFMPEG_TIMEOUT_SECONDS)
-    match = FFMPEG_DURATION.search(result.stderr)
-    if not match:
-        raise ValueError('ffmpeg reports no duration')
-    hours, minutes, seconds = match.groups()
+    """How much audio a file holds, measured by decoding it, not by what its header or tags declare, and only up to
+    just past VOICE_NOTE_MAX_MINUTES. The same ffmpeg the conversion uses (on PATH, or ffmpeg-downloader's)."""
+    decode_at_most = VOICE_NOTE_MAX_MINUTES * MINUTE_SECONDS + DECODE_MARGIN_SECONDS
+    result = subprocess.run([get_ffmpeg_path(), '-hide_banner', '-i', path, '-t', str(decode_at_most), '-f', 'null',
+                             '-'], capture_output=True, check=False, timeout=FFMPEG_TIMEOUT_SECONDS)
+    times = FFMPEG_DECODED_TIME.findall(result.stderr)
+    if result.returncode or not times:
+        raise ValueError('ffmpeg could not decode the audio')
+    hours, minutes, seconds = times[-1]
     return int(hours) * HOUR_SECONDS + int(minutes) * MINUTE_SECONDS + float(seconds)
 
 

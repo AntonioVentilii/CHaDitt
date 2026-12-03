@@ -79,6 +79,14 @@ class TranscribeTest(unittest.TestCase):
         transcribe.assert_called_once()
         self.assertEqual(processor.get_user_transcription('39123', 'wamid.T'), ('ciao', 'wamid.T'))
 
+    def test_an_empty_transcription_is_not_kept(self):
+        processor = mp.MessageProcessor()
+        processor.whatsapp = mock.Mock()
+        message = {'id': 'wamid.1', 'from': '39123', 'type': 'audio', 'audio': {'id': 'media1'}}
+        with mock.patch.object(processor, 'transcribe', return_value=''):
+            processor.process_audio(message, '39123')
+        self.assertIsNone(processor.transcriptions.get(('39123', 'wamid.1')))
+
     def test_a_file_that_cannot_be_measured_is_answered_not_retried(self):
         processor = mp.MessageProcessor()
         processor.whatsapp = mock.Mock()

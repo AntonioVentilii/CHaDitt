@@ -36,6 +36,9 @@ jobs:
         run: |
           ffmpeg -loglevel error -f lavfi -i sine=frequency=440:duration=2 -c:a libopus voice.ogg
           python -c "from limits import audio_seconds; s = audio_seconds('voice.ogg'); print(s); assert 1.5 < s < 2.5"
+          # A tag that claims a shorter length changes nothing: the audio is measured by decoding it.
+          ffmpeg -loglevel error -f lavfi -i sine=frequency=440:duration=3 -metadata title='Duration: 00:00:01.00 time=00:00:01.00' -c:a libopus tagged.ogg
+          python -c "from limits import audio_seconds; s = audio_seconds('tagged.ogg'); print(s); assert 2.5 < s < 3.5"
           python -c "from whatsapp_wrapper.audio_utilities import convert_audio_to_mp3; print(convert_audio_to_mp3('voice.ogg'))"
           test -s voice.mp3
 

@@ -22,7 +22,9 @@ Things that are not obvious from the code:
   buttons survive it by downloading the voice note again.
 - **Each sender has a cost limit.** At most `MESSAGES_PER_HOUR` messages an hour per sender (told once
   when over, then ignored for the rest of the hour) and voice notes up to `VOICE_NOTE_MAX_MINUTES`,
-  measured with ffmpeg before the transcription is paid for ([`limits.py`](./limits.py)).
+  measured by decoding it with ffmpeg (never by what the file declares) before the transcription is
+  paid for, and each action's answer is capped at `ACTION_ANSWER_MAX_TOKENS` ([`limits.py`](./limits.py),
+  [`openai_wrapper/models.py`](./openai_wrapper/models.py)).
 - **The webhook is shared.** Meta can deliver messages for other numbers too: anything whose
   `metadata.phone_number_id` is not `MOBILE_ID` is ignored
   ([`webhook.py:21`](./webhook.py)), and testing mode forwards to the developer's

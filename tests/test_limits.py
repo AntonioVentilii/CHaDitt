@@ -68,15 +68,21 @@ class VoiceNoteLengthTest(unittest.TestCase):
         with self.assertRaises(VoiceNoteTooLong):
             check_voice_note_length(VOICE_NOTE_MAX_MINUTES * 60 + 1)
 
-    def test_reads_ffmpegs_duration(self):
-        ffmpeg = mock.Mock(stderr=b"Input #0, ogg, from 'v.ogg':\n  Duration: 00:10:00.52, start: 0.0\n")
-        with mock.patch.object(limits.subprocess, 'run', return_value=ffmpeg):
-            self.assertAlmostEqual(limits.audio_seconds('v.ogg'), 600.52)
+    def test_measures_the_decoded_audio_not_what_the_file_declares(self):
+        # A tag and the header can say anything; the last 'time=' is what ffmpeg actually decoded.
+        stderr = (b"  Metadata:\n    title           : Duration: 00:00:01.00 time=00:00:01.00\n"
+                  b"  Duration: 00:00:01.00, start: 0.0\n"
+                  b"size=N/A time=00:05:00.00 bitrate=N/A\rsize=N/A time=00:10:01.00 bitrate=N/A speed=900x\n")
+        with mock.patch.object(limits.subprocess, 'run', return_value=mock.Mock(stderr=stderr, returncode=0)) as run:
+            self.assertAlmostEqual(limits.audio_seconds('v.ogg'), 601.0)
+        command = run.call_args.args[0]
+        decode_at_most = VOICE_NOTE_MAX_MINUTES * 60 + limits.DECODE_MARGIN_SECONDS
+        self.assertEqual(command[command.index('-t') + 1], str(decode_at_most))
 
-    def test_no_duration_is_an_error(self):
-        with mock.patch.object(limits.subprocess, 'run', return_value=mock.Mock(stderr=b'Invalid data')), \
-                self.assertRaises(ValueError):
-            limits.audio_seconds('v.ogg')
+    def test_audio_ffmpeg_cannot_decode_is_an_error(self):
+        for answer in (mock.Mock(stderr=b'Invalid data', returncode=1), mock.Mock(stderr=b'', returncode=0)):
+            with mock.patch.object(limits.subprocess, 'run', return_value=answer), self.assertRaises(ValueError):
+                limits.audio_seconds('v.ogg')
 
 
 class ProcessorLimitsTest(unittest.TestCase):

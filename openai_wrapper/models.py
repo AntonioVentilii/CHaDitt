@@ -7,3 +7,6 @@ TRANSCRIPTION_MODEL = 'gpt-transcribe'
 CHAT_MODEL = 'gpt-6-luna'
 # Correcting, summarizing and translating a voice note needs no reasoning: 'none' keeps answers fast and cheap.
 CHAT_REASONING_EFFORT = 'none'
+# The longest answer an action may write: a correction or a translation of a 10-minute voice note fits well within
+# it, and a transcription that asks the model to write at length cannot make an answer run on and cost more.
+ACTION_ANSWER_MAX_TOKENS = 8192

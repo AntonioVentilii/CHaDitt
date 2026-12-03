@@ -68,10 +68,10 @@ Everything shared that already exists. Search here before writing a helper, a co
 
 | Name                         | Line | What it does                                                                 |
 | ---------------------------- | ---- | ---------------------------------------------------------------------------- |
-| `VoiceNoteTooLong`           | 23   | A voice note over `VOICE_NOTE_MAX_MINUTES`, with its length                  |
-| `audio_seconds(path)`        | 29   | How long an audio file plays, read from the ffmpeg the conversion uses (`get_ffmpeg_path`) |
-| `check_voice_note_length(seconds)` | 41 | Raises `VoiceNoteTooLong` over the limit                               |
-| `RateLimit(limit, window, senders_kept)` | 46 | Per sender, at most `limit` messages in any `window`, each message id counted once: `check(sender, message_id)` answers `ALLOWED`, `LIMITED` (once, marked under the lock) or `STILL_LIMITED`; `untell(sender)` when the warning failed to go out |
+| `VoiceNoteTooLong`           | 25   | A voice note over `VOICE_NOTE_MAX_MINUTES`, with its length                  |
+| `audio_seconds(path)`        | 31   | How much audio a file holds, decoded (up to just past the limit) by the ffmpeg the conversion uses |
+| `check_voice_note_length(seconds)` | 44 | Raises `VoiceNoteTooLong` over the limit                               |
+| `RateLimit(limit, window, senders_kept)` | 49 | Per sender, at most `limit` messages in any `window`, each message id counted once: `check(sender, message_id)` answers `ALLOWED`, `LIMITED` (once, marked under the lock) or `STILL_LIMITED`; `untell(sender)` when the warning failed to go out |
 
 ## Transcription (`transcription.py`)
 
@@ -138,9 +138,9 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `MESSAGES_PER_HOUR`, `VOICE_NOTE_MAX_MINUTES` | `limits.py:10`                         | What one sender may cost                  |
 | `SENDERS_KEPT`, `HOUR_SECONDS`               | `limits.py:13`                         | How many senders the rate limit remembers; its window |
 | `MINUTE_SECONDS`                             | `limits.py:15`                         | Turns a voice note's minutes into seconds (its length, the limit) |
-| `FFMPEG_DURATION`, `FFMPEG_TIMEOUT_SECONDS`  | `limits.py:18`                         | Reading a duration from ffmpeg            |
 | `IGNORED_TYPES`                              | `message_processor.py:30`              | Message types that get no answer          |
 | `DEBUG_REPLY_PREFIX`                         | `message_processor.py:23`              | Starts every reply on the test route      |
+| `FFMPEG_DECODED_TIME`, `DECODE_MARGIN_SECONDS`, `FFMPEG_TIMEOUT_SECONDS` | `limits.py:18` | Measuring a voice note by decoding it |
 | `ACTIONS`                                    | `actions.py:23`                        | The reply buttons, in order               |
 | `REPLY_ID_SEPARATOR`                         | `actions.py:24`                        | Between the parts of a button or row id   |
 | `TRANSLATE`                                  | `actions.py:16`                        | The action that asks for a language first |
@@ -156,6 +156,7 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `COUNTRY_CALLING_CODE_LANGUAGES`             | `translations.py:166`                  | Calling code to language                  |
 | `LONGEST_CALLING_CODE`                       | `translations.py:185`                  | Where `language_for_wa_id` starts looking |
 | `TRANSCRIPTION_MODEL`, `CHAT_MODEL`, `CHAT_REASONING_EFFORT` | `openai_wrapper/models.py:6` | OpenAI settings                  |
+| `ACTION_ANSWER_MAX_TOKENS`                   | `openai_wrapper/models.py:12`          | The longest answer an action may write    |
 | `ISO_CODE_LENGTH`                            | `openai_wrapper/language.py:4`         | Length of an ISO 639-1 code               |
 | `OPENAI_TIMEOUT_SECONDS`, `OPENAI_MAX_RETRIES` | `openai_wrapper/client.py:6`         | How long an OpenAI call may take, and its retries |
 | `GRAPH_API_TOKEN`, `MOBILE_ID`, `DEBUG_CHAT_IDS` | `configs.py:24`                     | WhatsApp settings                         |
@@ -188,7 +189,7 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `only_about_debug_senders(data)`   | 48   | Whether a POST may go to the developer's machine: every change for `MOBILE_ID`, every message from and status to a `DEBUG_CHAT_IDS` sender |
 | `forward_to_local_dev(req)`        | 57   | Best-effort forward of a signed POST to the developer's machine        |
 | `has_valid_signature(req)`         | 74   | Checks Meta's `X-Hub-Signature-256` against `APP_SECRET`               |
-| `require_valid_signature(req)`     | 82   | 401 unless the signature is valid                                      |
+| `require_valid_signature(req)`     | 83   | 401 unless the signature is valid                                      |
 | `still_handling(e)`                | 88   | The route's answer to `StillHandling`: 503, so Meta tries again later  |
 
 ## OpenAI (`openai_wrapper/`)

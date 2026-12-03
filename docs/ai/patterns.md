@@ -103,6 +103,8 @@ other download failure is `action_failed`, since a second tap may work. No datab
 - Errors are described for logs with `describe(e)` ([`logs.py:25`](../../logs.py)).
 - A voice note over `VOICE_NOTE_MAX_MINUTES` is measured right after the download and answered with
   `voice_note_too_long` and ❌, before it is converted or paid for (`VoiceNoteTooLong`, `limits.py`).
+  It is measured by decoding it, up to just past the limit: a header or a tag can claim any length.
+- Only a transcription that has words is kept: an empty one is never reused by a retry.
 - Handling a voice note runs in stages (`DOWNLOAD`, `MEASURE`, `CONVERT`, `TRANSCRIBE`, `REPLY`, named once in
   `stages.py`), each inside `with stage(name):` ([`stages.py:16`](../../stages.py)), which turns any
   failure into a `StageError` naming the stage; the outcome line is `failed at <stage>`.

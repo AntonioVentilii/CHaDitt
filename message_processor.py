@@ -169,12 +169,12 @@ class MessageProcessor(TextHandlers):
             transcription, _ = self.get_user_transcription(wa_id, message_id)
             if not transcription:
                 transcription = self.transcribe(media_id)
-                self.set_user_transcription(wa_id, message_id, transcription, message_id)
             if not transcription:
                 log_outcome('audio', message, 'empty transcription', started)
                 self.whatsapp.send_reaction(recipient_id, message_id, FAILED_REACTION)
                 self.reply_with(recipient_id, message_id, language, 'empty_transcription')
                 return
+            self.set_user_transcription(wa_id, message_id, transcription, message_id)
             with stage(REPLY):
                 answer_ids = self.whatsapp.send_transcription(recipient_id, transcription,
                                                               message_id, language, media_id)

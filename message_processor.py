@@ -8,11 +8,13 @@ from whatsapp_wrapper.audio_utilities import convert_audio_to_mp3
 from actions import action_from_typed_choice, action_title, parse_reply_id, run_action
 from configs import MOBILE_ID
 from logs import describe, log_outcome, log_statuses, masked, short_id
+from memory import Once, Recent
 from openai_wrapper.audio import speech_to_text
 from openai_wrapper.language import get_intended_language_iso
 from stages import StageError, stage
 from translations import check_supported_language, get_localized_message, language_for_wa_id
 from whatsapp_errors import WHATSAPP_ERRORS
+from webhook import read_webhook
 from whatsapp_messages import WhatsApp
 
 PROCESSING_REACTION = '👂'
@@ -22,6 +24,16 @@ DONE_REACTION = '✅'
 FAILED_REACTION = '❌'
 # Marks every text reply of the processor behind the test route, so a developer tells them from production's.
 DEBUG_REPLY_PREFIX = '*DEBUG*: '
+# How many transcriptions (by the id of a message that shows them) and handled message ids the process remembers.
+TRANSCRIPTIONS_KEPT = 5000
+HANDLED_MESSAGES_KEPT = 5000
+# Nothing to answer: a reaction to one of the bot's messages, a notice that a number changed.
+IGNORED_TYPES = ('reaction', 'system')
+
+
+class StillHandling(Exception):
+    """A message of the POST is still being handled by another thread, whose outcome is not known yet: the webhook
+    answers 503 and Meta tries again later."""
 
 
 class MessageProcessor:
@@ -32,9 +44,11 @@ class MessageProcessor:
         self.reply_prefix = reply_prefix
         self.only_senders = only_senders
         # Kept in this process's memory: the Procfile runs a single gunicorn worker (with threads) so that a button
-        # tap reaches the process that sent the transcription. A restart or a deploy still forgets them.
+        # tap reaches the process that sent the transcription. A restart or a deploy still forgets them, and only the
+        # most recent are kept; a button on a forgotten transcription has the voice note transcribed again.
         self.user_to_language = {}
-        self.user_to_transcriptions = {}
+        self.transcriptions = Recent(TRANSCRIPTIONS_KEPT)
+        self.handled_messages = Once(HANDLED_MESSAGES_KEPT)
 
     def set_user_language(self, user_id: str, language: str):
         self.user_to_language[user_id] = language
@@ -44,37 +58,51 @@ class MessageProcessor:
 
     def set_user_transcription(self, user_id: str, message_id: str, text: str, transcription_message_id: str):
         """Remembers the transcription a message belongs to and the message that shows it, which answers reply to."""
-        if user_id not in self.user_to_transcriptions:
-            self.user_to_transcriptions[user_id] = {}
-        self.user_to_transcriptions[user_id][message_id] = (text, transcription_message_id)
+        self.transcriptions.set((user_id, message_id), (text, transcription_message_id))
 
     def get_user_transcription(self, user_id: str, message_id: str) -> tuple[str, str | None]:
-        return self.user_to_transcriptions.get(user_id, {}).get(message_id, ('', None))
+        return self.transcriptions.get((user_id, message_id), ('', None))
 
-    def process_webhook_post_request(self, data) -> dict:
-        entry = data['entry'][0]
-        changes = entry['changes']
-        last_change = changes[0]['value']
-        phone_number_id = last_change.get('metadata', {}).get('phone_number_id')
-        if phone_number_id != MOBILE_ID:
-            print("Ignoring webhook not addressed to this bot's phone number")
-            return {'success': True}
-        if 'messages' not in last_change:
-            log_statuses(last_change.get('statuses', []))
-            return {'success': True}
-        message = last_change['messages'][0]
-        wa_id = last_change['contacts'][0]['wa_id']
+    def process_webhook_post_request(self, data: dict) -> dict:
+        messages, statuses, others = read_webhook(data, MOBILE_ID)
+        if others:
+            print(f"Ignoring {others} change(s) not addressed to this bot's phone number")
+        log_statuses(statuses)
+        still_running = [message['id'] for message, wa_id in messages if not self.process_message(message, wa_id)]
+        if still_running:
+            raise StillHandling(still_running)
+        return {'success': True}
+
+    def process_message(self, message: dict, wa_id: str) -> bool:
+        """Handles one incoming message once; False while another thread is still handling it. Meta sends a message
+        again when it got no 200 in time (Heroku's router gives up after 30 s while the thread goes on). A message
+        already handled is skipped; one still running makes the webhook answer 503, so Meta tries again later and
+        learns of a failure; one whose handling raised is let go, so the retry handles it."""
+        sender = message['from']
+        if self.only_senders is not None and sender not in self.only_senders:
+            print(f"User {masked(sender)} is not among the senders this processor answers. Ignoring message.")
+            return True
+        if self.whatsapp.is_banned(sender):
+            print(f"User {masked(sender)} is banned. Ignoring message.")
+            return True
+        if message['type'] in IGNORED_TYPES:
+            log_outcome(message['type'], message, 'ignored', time.monotonic())
+            return True
+        claim = self.handled_messages.claim(message['id'])
+        if claim != 'claimed':
+            log_outcome(message['type'], message, f'already {claim}', time.monotonic())
+            return claim == 'finished'
+        try:
+            self.whatsapp.mark_as_read(message['id'])
+            self.dispatch(message, wa_id)
+        except Exception:
+            self.handled_messages.release(message['id'])
+            raise
+        self.handled_messages.finish(message['id'])
+        return True
+
+    def dispatch(self, message: dict, wa_id: str):
         message_type = message['type']
-        recipient_id = message['from']
-        if self.only_senders is not None and recipient_id not in self.only_senders:
-            print(f"User {masked(recipient_id)} is not among the senders this processor answers. Ignoring message.")
-            return {'success': True}
-        if self.whatsapp.is_banned(recipient_id):
-            print(f"User {masked(recipient_id)} is banned. Ignoring message.")
-            return {'success': True}
-        message_id = message['id']
-        self.whatsapp.mark_as_read(message_id)
-
         if message_type == 'audio':
             self.process_audio(message, wa_id)
         elif message_type == 'interactive' and message['interactive'].get('type') in ('button_reply', 'list_reply'):
@@ -84,10 +112,9 @@ class MessageProcessor:
         elif message_type == 'text':
             self.process_text(message, wa_id)
         else:
-            print(f"[{message_type}] {masked(recipient_id)} {short_id(message_id)} unsupported")
+            log_outcome(message_type, message, 'unsupported', time.monotonic())
             language = self.get_user_language(wa_id)
-            self.reply_with(recipient_id, message_id, language, 'unsupported_content', message_type=message_type)
-        return {'success': True}
+            self.reply_with(message['from'], message['id'], language, 'unsupported_content', message_type=message_type)
 
     def prefixed(self, text: str) -> str:
         return f'{self.reply_prefix}{text}'

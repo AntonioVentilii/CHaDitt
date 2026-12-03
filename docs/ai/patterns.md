@@ -11,8 +11,8 @@ end are in the code but must not be copied.
   then dispatches on `message['type']` to one `process_*` method.
 - Each `process_*` method reads `recipient_id`, `message_id` and the sender's language at its top,
   starts a timer, and ends in one outcome log line. Example: `process_audio`
-  ([`message_processor.py:257`](../../message_processor.py)). Two exceptions in `process_text`
-  ([`message_processor.py:372`](../../message_processor.py)): a typed reply that names an action
+  ([`message_processor.py:256`](../../message_processor.py)). Two exceptions in `process_text`
+  ([`message_processor.py:371`](../../message_processor.py)): a typed reply that names an action
   leaves its outcome to `process_action`, and one that names nothing sends `choice_not_recognized`
   with no outcome line after `received` (a gap to close, not a pattern to copy).
 - The route always answers `{'success': True}` when the handler returns. An exception becomes a 500,
@@ -33,7 +33,7 @@ end are in the code but must not be copied.
   row `'translate:<iso>:<media id>'`; `parse_reply_id`
   ([`message_processor.py:85`](../../message_processor.py)) reads both.
 - Debug replies (the `/test/webhook` route) are prefixed through `debug_prefix`
-  ([`message_processor.py:253`](../../message_processor.py)).
+  ([`message_processor.py:252`](../../message_processor.py)).
 
 ## Progress feedback
 
@@ -47,7 +47,7 @@ Two dicts on `MessageProcessor` ([`message_processor.py:123`](../../message_proc
 written only through `get_/set_user_language` and `get_/set_user_transcription`. Transcriptions are
 keyed by the id of every message a reply can point to (the transcription, the buttons, the menu).
 When a lookup misses, the voice note is downloaded and transcribed again (`transcribe_again`,
-[`message_processor.py:296`](../../message_processor.py)). No database, no files.
+[`message_processor.py:295`](../../message_processor.py)). No database, no files.
 
 ## Errors
 
@@ -75,17 +75,15 @@ end up in `heroku logs` and the Papertrail add-on.
 
 ## Anti-patterns in the code (do not copy)
 
-- `assistant_instructions` in [`openai_wrapper/prompts.py:1`](../../openai_wrapper/prompts.py) is
-  dead and belongs to another project.
 - The `debug` flag is threaded through every `process_*` method to switch behaviour (rule 9 of the
-  standard). Do not add more flag parameters; `mark_message_as_read` is never passed `False`.
+  standard). Do not add more flag parameters.
 - The "context not found" reply is written twice in `process_action`
-  ([`message_processor.py:328`](../../message_processor.py), `:347`), and the "transcribe, log the
+  ([`message_processor.py:327`](../../message_processor.py), `:346`), and the "transcribe, log the
   failed stage" block twice (`process_audio`, `transcribe_again`). Extract instead of adding a third.
 - Two OpenAI client styles: a module-level client in `chat.py`, one per call in `audio.py`.
-- `app.py` reads `OPENAI_API_KEY` and never uses it, and calls `load_dotenv()` like `configs.py`:
-  environment reading belongs in `configs.py`.
-- `forward_to_local_dev` ([`app.py:23`](../../app.py)) returns a tuple on one path and `None` on the
+- `app.py` calls `load_dotenv()` and reads variables like `configs.py`: environment reading belongs
+  in `configs.py`.
+- `forward_to_local_dev` ([`app.py:31`](../../app.py)) returns a tuple on one path and `None` on the
   others, and the caller ignores both.
 - `raise Exception(...)` and bare `except Exception` instead of specific types.
 - Every `# noqa` in the code marks a function over a quality-gate limit: a baseline to shrink, not a

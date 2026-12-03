@@ -5,6 +5,7 @@ import requests
 
 import actions
 import message_processor as mp
+from openai_wrapper import language
 from stages import StageError
 from whatsapp_errors import MediaGone, MetaError, raise_with_meta_error
 from whatsapp_messages import WhatsApp
@@ -86,7 +87,7 @@ class EmptyAnswersTest(unittest.TestCase):
 
     def test_no_language_in_the_answer_is_a_failure(self):
         message = {'id': 'wamid.1', 'from': '39123', 'type': 'text', 'text': {'body': 'boh'}}
-        with mock.patch.object(mp, 'get_intended_language_iso', return_value=''), \
+        with mock.patch.object(language, 'simple_query', return_value=' '), \
                 mock.patch.object(self.processor, 'send_failure') as send_failure:
             self.processor.process_text(message, '39123')
         send_failure.assert_called_once()

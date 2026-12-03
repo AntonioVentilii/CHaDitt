@@ -1,4 +1,5 @@
 from openai_wrapper.chat import correct_text, summarize_text, translate_text
+from text_format import bold
 from translations import DEFAULT_LANGUAGE, LANGUAGES, get_localized_message, language_name
 
 # A text already in the language asked for is translated into the default language instead, or into this one when
@@ -11,7 +12,15 @@ FALLBACK_TRANSLATION_LANGUAGE = 'en'
 # Translate opens a menu of languages; a row's id is 'translate:<iso code>:<media id>'.
 # Transcriptions live in memory only: when a restart wiped the one a button points to, the voice note is downloaded
 # from WhatsApp again and transcribed again, for as long as Meta keeps it.
-ACTIONS = ('correct', 'summarize', 'translate')
+# The one action that needs a target language, asked for with a menu.
+TRANSLATE = 'translate'
+# Each action's OpenAI call, in the order of the buttons; every one takes the text and the target language.
+ACTION_FUNCTIONS = {
+    'correct': lambda text, _target: correct_text(text),
+    'summarize': lambda text, _target: summarize_text(text),
+    TRANSLATE: lambda text, target: translate_text(text, *translation_languages(target)),
+}
+ACTIONS = tuple(ACTION_FUNCTIONS)
 REPLY_ID_SEPARATOR = ':'
 
 
@@ -37,16 +46,16 @@ def translation_languages(language: str) -> tuple[str, str]:
     return language_name(language), language_name(fallback)
 
 
+def needs_target(action: str, target: str | None) -> bool:
+    """Whether an action must ask for its target language (the menu) before it can run."""
+    return action == TRANSLATE and target is None
+
+
 def run_action(action: str, text: str, target: str | None = None) -> str:
     """The action's answer; an empty one is an error, so the user is told it failed rather than sent a bare title."""
-    if action == 'correct':
-        result = correct_text(text)
-    elif action == 'summarize':
-        result = summarize_text(text)
-    elif action == 'translate':
-        result = translate_text(text, *translation_languages(target))
-    else:
+    if action not in ACTION_FUNCTIONS:
         raise ValueError(f"Unknown action '{action}'")
+    result = ACTION_FUNCTIONS[action](text, target)
     if not result:
         raise ValueError(f"The model answered nothing for '{action}'")
     return result
@@ -54,7 +63,7 @@ def run_action(action: str, text: str, target: str | None = None) -> str:
 
 def action_title(action: str, target: str | None, language: str) -> str:
     """The bold first line of an action's answer, naming the language a translation went into."""
-    title = f"*{get_localized_message(language, f'{action}_header')}*"
+    title = bold(get_localized_message(language, f'{action}_header'))
     return f'{title} ({LANGUAGES[target].label})' if target else title
 
 

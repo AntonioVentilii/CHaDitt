@@ -1,8 +1,9 @@
 from whatsapp_wrapper import WhatsAppAPI
 from whatsapp_wrapper.message_object import MessageObject
 
-from actions import ACTIONS, build_reply_id
+from actions import ACTIONS, TRANSLATE, build_reply_id
 from configs import GRAPH_API_TOKEN, MOBILE_ID
+from text_format import bold, titled
 from translations import LANGUAGES, get_localized_message
 from logs import describe, short_id
 from whatsapp_errors import MEDIA_GONE_STATUSES, WHATSAPP_ERRORS, MediaGone, MetaError, raise_with_meta_error
@@ -14,6 +15,9 @@ BUTTON_TITLE_MAX_CHARS = 20
 LIST_ROW_TITLE_MAX_CHARS = 24
 # And at most 4096 in a text message: a longer one goes out in several.
 TEXT_BODY_MAX_CHARS = 4096
+# And at most 3 reply buttons on a message (one per action), 10 rows in a list (one per language).
+REPLY_BUTTONS_MAX = 3
+LIST_ROWS_MAX = 10
 # The Graph API endpoint, under the bot's number, that every outgoing message is posted to.
 MESSAGES_ENDPOINT = 'messages'
 
@@ -112,7 +116,7 @@ class WhatsApp:
                 'button': get_localized_message(language, 'translate_menu_button')[:BUTTON_TITLE_MAX_CHARS],
                 'sections': [{
                     'title': get_localized_message(language, 'translate_menu_section')[:LIST_ROW_TITLE_MAX_CHARS],
-                    'rows': [{'id': build_reply_id('translate', media_id, iso),
+                    'rows': [{'id': build_reply_id(TRANSLATE, media_id, iso),
                               'title': option.label[:LIST_ROW_TITLE_MAX_CHARS]}
                              for iso, option in LANGUAGES.items()],
                 }],
@@ -124,7 +128,7 @@ class WhatsApp:
         """Sends the transcription with the action buttons and returns the ids a reply can point to, the message
         that shows the transcription first."""
         header = get_localized_message(language, 'header')
-        text = f'*{header}*\n\n{transcription}'
+        text = titled(bold(header), transcription)
         if len(self.prefixed(text)) <= BUTTONS_BODY_MAX_CHARS:
             return [self.send_buttons(to, text, reply_to, language, media_id)]
         # Once a piece is out, a failure is not raised: Meta's retry would send the whole transcription again.

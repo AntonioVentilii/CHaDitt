@@ -2,6 +2,8 @@ import hashlib
 import hmac
 import json
 import os
+import threading
+import time
 import unittest
 from unittest import mock
 
@@ -106,11 +108,46 @@ class TestWebhookRouteTest(WebhookTestCase):
         self.assertEqual(response.status_code, 401)
         self.process.assert_not_called()
 
-    def test_enabled_and_signed_is_processed_in_debug(self):
-        with mock.patch.object(app, 'TEST_WEBHOOK_ENABLED', True):
+    def test_enabled_and_signed_is_processed_by_the_test_processor(self):
+        test_processor = mock.Mock()
+        test_processor.process_webhook_post_request.return_value = {'success': True}
+        with mock.patch.object(app, 'TEST_WEBHOOK_ENABLED', True), \
+                mock.patch.object(app, 'test_message_processor', return_value=test_processor):
             response = self.post('/test/webhook', {'X-Hub-Signature-256': signature(BODY)})
         self.assertEqual(response.status_code, 200)
-        self.process.assert_called_once_with(json.loads(BODY), debug=True)
+        test_processor.process_webhook_post_request.assert_called_once_with(json.loads(BODY))
+        self.process.assert_not_called()
+
+    def test_test_processor_marks_replies_and_answers_only_debug_senders(self):
+        test_processor = app.test_message_processor()
+        self.assertEqual(test_processor.prefixed('hi'), '*DEBUG*: hi')
+        self.assertIs(test_processor.only_senders, app.DEBUG_CHAT_IDS)
+        self.assertEqual(app.message_processor.prefixed('hi'), 'hi')
+        self.assertIsNone(app.message_processor.only_senders)
+
+    def test_test_processor_marks_the_failure_reply_too(self):
+        test_processor = app.test_message_processor()
+        with mock.patch.object(test_processor, 'send_text') as send_text:
+            test_processor.send_failure('39123', 'wamid.1', 'it')
+        self.assertTrue(send_text.call_args.args[1].startswith('*DEBUG*: '))
+
+    def test_concurrent_first_calls_build_one_test_processor(self):
+        app.build_test_message_processor.cache_clear()
+        built = []
+
+        def slow_build(**kwargs):
+            time.sleep(0.05)
+            built.append(kwargs)
+            return mock.Mock()
+
+        with mock.patch.object(app, 'MessageProcessor', side_effect=slow_build):
+            threads = [threading.Thread(target=app.test_message_processor) for _ in range(4)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join()
+        app.build_test_message_processor.cache_clear()
+        self.assertEqual(len(built), 1)
 
 
 if __name__ == '__main__':

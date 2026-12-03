@@ -115,7 +115,7 @@ Everything shared that already exists. Search here before writing a helper, a co
   Keys: `unsupported_content`, `changed_language`, `language_not_supported`,
   `header`, `actions_prompt`, `<action>_button`, `<action>_header`, `translate_menu_prompt`,
   `translate_menu_button`, `translate_menu_section`, `choice_not_recognized`, `context_not_found`,
-  `action_failed`.
+  `action_failed`, `empty_transcription`.
 - `language_name(iso)` (line 181): the English name of a language, for a prompt.
 - `get_localized_message(iso, key, **kwargs)` (line 186): a string in a language, falling back to
   the default language; raises on an unknown key.

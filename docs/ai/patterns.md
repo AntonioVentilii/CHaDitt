@@ -55,8 +55,9 @@ When a lookup misses, the voice note is downloaded and transcribed again (`trans
 
 ## Errors
 
-- Side calls are best effort: `send_reaction`, `mark_as_read`, `send_failure`
-  ([`whatsapp_messages.py:50`](../../whatsapp_messages.py)) catch `WHATSAPP_ERRORS`, print and carry
+- Side calls are best effort: `send_reaction`, `mark_as_read`
+  ([`whatsapp_messages.py:50`](../../whatsapp_messages.py)) and `send_failure`
+  ([`message_processor.py:231`](../../message_processor.py)) catch `WHATSAPP_ERRORS`, print and carry
   on. A bug (any other exception) still raises.
 - WhatsApp errors keep Meta's answer through `raise_with_meta_error`
   ([`whatsapp_errors.py:15`](../../whatsapp_errors.py)), which raises `MetaError`.

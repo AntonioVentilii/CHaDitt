@@ -36,7 +36,8 @@ A step-by-step series of examples that tell you how to get a development environ
 3. Configure your WhatsApp Business API credentials and OpenAI API key:
 
     - Copy [`.env.template`](.env.template) to `.env` in the root directory of the project: it lists every
-      variable the application reads.
+      variable a local run needs (`IS_TESTING` and `LOCAL_DEV_URL` are set on Heroku by the scripts in
+      `scripts/`).
     - Replace the placeholders with your actual data.
     - The application loads them when it starts.
 

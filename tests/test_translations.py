@@ -24,7 +24,7 @@ class LanguagesTest(unittest.TestCase):
                          (True, "Your language has been changed to '🇬🇧 English'."))
 
     def test_button_and_menu_titles_fit_whatsapp(self):
-        # WhatsApp refuses a longer one; the menu's are also cut at send time, the buttons' are not.
+        # WhatsApp refuses a longer title. The menu titles are also cut at send time; the button titles are not.
         for iso, messages in localized_messages.items():
             for key in [f'{action}_button' for action in ACTIONS] + ['translate_menu_button']:
                 self.assertLessEqual(len(messages[key]), BUTTON_TITLE_MAX_CHARS, (iso, key))

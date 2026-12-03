@@ -14,7 +14,8 @@ def simple_query(prompt: str, text: str, max_completion_tokens: int | None = Non
         reasoning_effort=CHAT_REASONING_EFFORT,
         **extra,
     )
-    return response.choices[0].message.content.strip()
+    # The content is None when the model answers with nothing (a refusal, for one): '' then, not an AttributeError.
+    return (response.choices[0].message.content or '').strip()
 
 
 def correct_text(text: str) -> str:

@@ -26,15 +26,15 @@ end are in the code but must not be copied.
 ## Replies
 
 - Every answer is a reply to a message (`reply_to`), so the chat shows what it answers.
-- Text goes through `send_text` ([`whatsapp_messages.py:61`](../../whatsapp_messages.py)), which
+- Text goes through `send_text` ([`whatsapp_messages.py:62`](../../whatsapp_messages.py)), which
   splits at WhatsApp's 4096 characters and chains the pieces as replies. A reply that is one message
   of `translations.py` goes through `reply_with(to, reply_to, language, key)`
   ([`message_processor.py:112`](../../message_processor.py)), which also adds the reply prefix.
 - Interactive messages (buttons, list) go through `send_interactive`
-  ([`whatsapp_messages.py:71`](../../whatsapp_messages.py)), which wraps an `interactive` dict in
+  ([`whatsapp_messages.py:72`](../../whatsapp_messages.py)), which wraps an `interactive` dict in
   `MessageObject(...).base_data` and posts it with the wrapper's public `post_request`:
-  `send_buttons` ([`whatsapp_messages.py:80`](../../whatsapp_messages.py)),
-  `send_language_menu` ([`whatsapp_messages.py:92`](../../whatsapp_messages.py)). Titles are cut to
+  `send_buttons` ([`whatsapp_messages.py:81`](../../whatsapp_messages.py)),
+  `send_language_menu` ([`whatsapp_messages.py:93`](../../whatsapp_messages.py)). Titles are cut to
   the WhatsApp limits with the named constants.
 - A button id encodes what is needed to act without memory: `'<action>:<media id>'`, and for a menu
   row `'translate:<iso>:<media id>'`; `parse_reply_id`
@@ -61,8 +61,9 @@ When a lookup misses, the voice note is downloaded and transcribed again (`trans
 
 ## Errors
 
-- Side calls are best effort: `send_reaction`, `mark_as_read`, `send_failure`
-  ([`whatsapp_messages.py:49`](../../whatsapp_messages.py)) catch `WHATSAPP_ERRORS`, print and carry
+- Side calls are best effort: `send_reaction`, `mark_as_read`
+  ([`whatsapp_messages.py:50`](../../whatsapp_messages.py)) and `send_failure`
+  ([`message_processor.py:258`](../../message_processor.py)) catch `WHATSAPP_ERRORS`, print and carry
   on. A bug (any other exception) still raises.
 - WhatsApp errors keep Meta's answer through `raise_with_meta_error`
   ([`whatsapp_errors.py:15`](../../whatsapp_errors.py)), which raises `MetaError`.
@@ -92,7 +93,9 @@ end up in `heroku logs` and the Papertrail add-on.
   a system prompt plus the text, with the model and reasoning effort from `models.py`.
 - Prompts ask the model to keep the text's language and to reply with the result only.
 - Every call uses the one `client` of [`openai_wrapper/client.py`](../../openai_wrapper/client.py);
-  never build another `OpenAI()`.
+  never build another `OpenAI()`. It times out after `OPENAI_TIMEOUT_SECONDS` and retries once, so a
+  stuck call cannot hold a gunicorn thread for long.
+- An empty answer (`content` is `None`) comes back as `''`, never as an exception.
 
 ## Anti-patterns in the code (do not copy)
 

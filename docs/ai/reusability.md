@@ -27,16 +27,16 @@ Everything shared that already exists. Search here before writing a helper, a co
 
 | Name                                    | Line | What it does                                                    |
 | --------------------------------------- | ---- | --------------------------------------------------------------- |
-| `split_text(text, limit)`               | 20   | Cuts a text into WhatsApp-sized pieces at a line break or a space |
-| `WhatsApp`                              | 36   | The bot's number: `self.whatsapp` on `MessageProcessor` |
-| `is_banned(sender)`                     | 42   | Whether the wrapper's ban list has the sender |
-| `download_media(media_id)`              | 45   | A voice note to a local file |
-| `send_reaction`, `mark_as_read`         | 49   | Best-effort side calls |
-| `send_text(to, text, reply_to)`         | 61   | Text reply, split and chained when long; returns the ids |
-| `send_interactive(to, reply_to, interactive)` | 71   | An interactive message (buttons or list); returns its id |
-| `send_buttons(...)`                     | 80   | Body with one reply button per action |
-| `send_language_menu(...)`               | 92   | List of languages to translate into |
-| `send_transcription(...)`               | 107  | Transcription with buttons, split when longer than a button body |
+| `split_text(text, limit)`               | 21   | Cuts a text into WhatsApp-sized pieces at a line break or a space |
+| `WhatsApp`                              | 37   | The bot's number: `self.whatsapp` on `MessageProcessor` |
+| `is_banned(sender)`                     | 43   | Whether the wrapper's ban list has the sender |
+| `download_media(media_id)`              | 46   | A voice note to a local file |
+| `send_reaction`, `mark_as_read`         | 50   | Best-effort side calls |
+| `send_text(to, text, reply_to)`         | 62   | Text reply, split and chained when long; returns the ids |
+| `send_interactive(to, reply_to, interactive)` | 72   | An interactive message (buttons or list); returns its id |
+| `send_buttons(...)`                     | 81   | Body with one reply button per action |
+| `send_language_menu(...)`               | 93   | List of languages to translate into |
+| `send_transcription(...)`               | 108  | Transcription with buttons, split when longer than a button body |
 
 ## Reading a webhook (`webhook.py`)
 
@@ -86,10 +86,10 @@ Everything shared that already exists. Search here before writing a helper, a co
 | Name                                         | Where                                  | Meaning                                   |
 | -------------------------------------------- | -------------------------------------- | ----------------------------------------- |
 | `PROCESSING_`, `WORKING_`, `DONE_`, `FAILED_REACTION` | `message_processor.py:20`     | The progress emojis                       |
-| `BUTTONS_BODY_MAX_CHARS`, `BUTTON_TITLE_MAX_CHARS`, `LIST_ROW_TITLE_MAX_CHARS`, `TEXT_BODY_MAX_CHARS` | `whatsapp_messages.py:10` | WhatsApp limits |
+| `BUTTONS_BODY_MAX_CHARS`, `BUTTON_TITLE_MAX_CHARS`, `LIST_ROW_TITLE_MAX_CHARS`, `TEXT_BODY_MAX_CHARS` | `whatsapp_messages.py:11` | WhatsApp limits |
 | `META_ERROR_BODY_MAX_CHARS`                  | `whatsapp_errors.py:4`                 | How much of Meta's error to keep          |
 | `FALLBACK_TRANSLATION_LANGUAGE`              | `actions.py:6`                         | Target when the text is already in the default language |
-| `MESSAGES_ENDPOINT`                          | `whatsapp_messages.py:17`              | Graph API endpoint outgoing messages are posted to |
+| `MESSAGES_ENDPOINT`                          | `whatsapp_messages.py:18`              | Graph API endpoint outgoing messages are posted to |
 | `TRANSCRIPTIONS_KEPT`, `HANDLED_MESSAGES_KEPT` | `message_processor.py:28`            | How much the process remembers           |
 | `IGNORED_TYPES`                              | `message_processor.py:31`              | Message types that get no answer          |
 | `DEBUG_REPLY_PREFIX`                         | `message_processor.py:26`              | Starts every reply on the test route      |
@@ -99,6 +99,7 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `COUNTRY_CALLING_CODE_LANGUAGES`             | `translations.py:151`                  | Calling code to language                  |
 | `TRANSCRIPTION_MODEL`, `CHAT_MODEL`, `CHAT_REASONING_EFFORT` | `openai_wrapper/models.py:6` | OpenAI settings                  |
 | `ISO_CODE_LENGTH`                            | `openai_wrapper/language.py:4`         | Length of an ISO 639-1 code               |
+| `OPENAI_TIMEOUT_SECONDS`, `OPENAI_MAX_RETRIES` | `openai_wrapper/client.py:6`         | How long an OpenAI call may take, and its retries |
 | `GRAPH_API_TOKEN`, `MOBILE_ID`, `DEBUG_CHAT_IDS` | `configs.py:16`                     | WhatsApp settings                         |
 | `WEBHOOK_VERIFY_TOKEN`, `APP_SECRET`         | `configs.py:21`                        | Webhook verification and signature check  |
 | `IS_TESTING`, `LOCAL_DEV_URL`, `TEST_WEBHOOK_ENABLED` | `configs.py:26`               | Testing mode                              |
@@ -122,7 +123,7 @@ Everything shared that already exists. Search here before writing a helper, a co
 
 | Function                                         | What it does                                     |
 | ------------------------------------------------ | ------------------------------------------------ |
-| `client` (`client.py:4`)                         | The shared OpenAI client                         |
+| `client` (`client.py:10`)                        | The shared OpenAI client                         |
 | `speech_to_text(path)` (`audio.py:6`)            | Transcribes an audio file                        |
 | `simple_query(prompt, text, max_completion_tokens)` (`chat.py:5`) | One system prompt plus the text, returns the answer |
 | `correct_text`, `summarize_text`, `translate_text` (`chat.py:20`) | The three actions             |

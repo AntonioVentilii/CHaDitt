@@ -56,5 +56,5 @@ Update the page in the same pull request as the change that makes it stale.
 | adds tests, a test command or a manual check                       | `testing.md`                               |
 | changes CI, a local gate or the PR conventions                     | `pr-and-ci.md`                             |
 | changes the steps of a recurring kind of change                    | the page under `workflows/`                |
-| adds an environment variable                                       | `.env.template`, the root `README.md`      |
+| adds an environment variable                                       | `.env.template` (the README points to it)  |
 | adds a rule every agent must know before any change                | `AGENTS.md`                                |

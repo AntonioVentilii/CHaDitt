@@ -35,7 +35,7 @@ end are in the code but must not be copied.
 - Every text reply goes through `prefixed` ([`message_processor.py:254`](../../message_processor.py)),
   which adds the processor's `reply_prefix`: empty in production, `*DEBUG*: ` on the test route.
 - The test route has its own `MessageProcessor`, built on first use by `test_message_processor`
-  ([`app.py:44`](../../app.py)) with a reply prefix and `DEBUG_CHAT_IDS` as its only senders. A
+  ([`app.py:32`](../../app.py)) with a reply prefix and `DEBUG_CHAT_IDS` as its only senders. A
   difference between the two routes is a setting of the processor, never a flag passed down the calls.
 
 ## Progress feedback
@@ -87,9 +87,7 @@ end up in `heroku logs` and the Papertrail add-on.
   ([`message_processor.py:330`](../../message_processor.py), `:349`), and the "transcribe, log the
   failed stage" block twice (`process_audio`, `transcribe_again`). Extract instead of adding a third.
 - Two OpenAI client styles: a module-level client in `chat.py`, one per call in `audio.py`.
-- `app.py` calls `load_dotenv()` and reads variables like `configs.py`: environment reading belongs
-  in `configs.py`.
-- `forward_to_local_dev` ([`app.py:51`](../../app.py)) returns a tuple on one path and `None` on the
+- `forward_to_local_dev` ([`app.py:39`](../../app.py)) returns a tuple on one path and `None` on the
   others, and the caller ignores both.
 - Every `# noqa` in the code marks a function over a quality-gate limit: a baseline to shrink, not a
   precedent ([`pr-and-ci.md`](./pr-and-ci.md#the-quality-gate)).

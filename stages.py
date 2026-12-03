@@ -1,0 +1,18 @@
+from contextlib import contextmanager
+
+
+class StageError(Exception):
+    """Handling a voice note failed at `stage` (download, convert, transcribe, reply); the cause is chained."""
+
+    def __init__(self, stage: str):
+        super().__init__(f'failed at {stage}')
+        self.stage = stage
+
+
+@contextmanager
+def stage(name: str):
+    """Turns any failure inside into a StageError naming the stage, for the outcome log line."""
+    try:
+        yield
+    except Exception as e:
+        raise StageError(name) from e

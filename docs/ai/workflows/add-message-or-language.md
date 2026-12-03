@@ -8,7 +8,7 @@
    makes `get_localized_message` raise `ValueError` for every sender in that language.
 3. Placeholders use `str.format` names (`{language}`); pass them as keyword
    arguments to `get_localized_message`.
-4. A button or list title must fit WhatsApp's limits (20 characters for a button, 24 for a list row):
+4. A button or list title must fit WhatsApp's limits (`BUTTON_TITLE_MAX_CHARS`, `LIST_ROW_TITLE_MAX_CHARS`):
    count every language.
 5. Use it from `MessageProcessor` through `get_localized_message(language, key)`, never a literal.
 6. Add the key to the list in [`reusability.md`](../reusability.md).
@@ -17,7 +17,7 @@
 
 1. Add a block to `localized_messages` with every key.
 2. Add it to `LANGUAGES`: its name in English (it goes into the translation prompt) and its native
-   label with a flag (the translation menu shows it). The menu is a WhatsApp list: at most 10 rows.
+   label with a flag (the translation menu shows it). The menu is a WhatsApp list: at most `LIST_ROWS_MAX` rows.
    `tests/test_translations.py` fails until both are there with every key.
 3. Add the calling codes where it is the one main supported language to
    `COUNTRY_CALLING_CODE_LANGUAGES`, and leave out codes shared with another supported language

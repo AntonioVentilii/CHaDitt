@@ -1,10 +1,13 @@
 import unittest
 from unittest import mock
 
-from actions import ACTIONS, action_from_typed_choice, action_title, build_reply_id, parse_reply_id
-from configs import required
+import actions
+from actions import (ACTIONS, FALLBACK_TRANSLATION_LANGUAGE, TRANSLATE, action_from_typed_choice, action_title,
+                     build_reply_id, needs_target, parse_reply_id, run_action, translation_languages)
+from configs import env_flag, required
 from logs import masked, short_id
 from translations import DEFAULT_LANGUAGE, LANGUAGES, get_localized_message, language_for_wa_id
+from text_format import bold, titled
 from whatsapp_messages import split_text
 
 
@@ -55,6 +58,49 @@ class ParseReplyIdTest(unittest.TestCase):
     def test_reads_back_what_build_reply_id_wrote(self):
         self.assertEqual(parse_reply_id(build_reply_id('correct', 'media1')), ('correct', None, 'media1'))
         self.assertEqual(parse_reply_id(build_reply_id('translate', 'media1', 'fr')), ('translate', 'fr', 'media1'))
+
+
+class ActionsTest(unittest.TestCase):
+    def test_only_translate_without_a_target_needs_the_menu(self):
+        self.assertTrue(needs_target(TRANSLATE, None))
+        self.assertFalse(needs_target(TRANSLATE, 'fr'))
+        self.assertFalse(needs_target('summarize', None))
+
+    def test_each_action_runs_its_openai_call_on_the_text(self):
+        for action, function in (('correct', 'correct_text'), ('summarize', 'summarize_text')):
+            with mock.patch.object(actions, function, return_value='done') as call:
+                self.assertEqual(run_action(action, 'testo', 'fr'), 'done')
+            call.assert_called_once_with('testo')
+
+    def test_translate_passes_the_target_and_the_fallback(self):
+        with mock.patch.object(actions, 'translate_text', return_value='done') as call:
+            self.assertEqual(run_action(TRANSLATE, 'testo', 'fr'), 'done')
+        call.assert_called_once_with('testo', *translation_languages('fr'))
+
+    def test_an_unknown_action_raises(self):
+        with self.assertRaises(ValueError):
+            run_action('dance', 'testo')
+
+    def test_translates_into_the_language_asked_for_or_away_from_it(self):
+        self.assertEqual(translation_languages('fr'), ('French', LANGUAGES[DEFAULT_LANGUAGE].name))
+        self.assertEqual(translation_languages(DEFAULT_LANGUAGE),
+                         (LANGUAGES[DEFAULT_LANGUAGE].name, LANGUAGES[FALLBACK_TRANSLATION_LANGUAGE].name))
+
+
+class TextFormatTest(unittest.TestCase):
+    def test_a_bold_title_over_a_body(self):
+        self.assertEqual(titled(bold('TITLE'), 'body'), '*TITLE*\n\nbody')
+
+
+class EnvFlagTest(unittest.TestCase):
+    def test_reads_true_and_false(self):
+        for value, expected in (('true', True), ('YES', True), ('1', True), ('false', False), ('no', False)):
+            with mock.patch.dict('os.environ', {'SOME_FLAG': value}):
+                self.assertIs(env_flag('SOME_FLAG'), expected, value)
+
+    def test_an_unset_flag_is_false(self):
+        with mock.patch.dict('os.environ', {}, clear=True):
+            self.assertFalse(env_flag('SOME_FLAG'))
 
 
 class ActionFromTypedChoiceTest(unittest.TestCase):

@@ -3,7 +3,7 @@ import unittest
 from actions import ACTIONS
 from translations import (DEFAULT_LANGUAGE, LANGUAGES, check_supported_language, get_localized_message,
                           language_name, localized_messages)
-from whatsapp_messages import BUTTON_TITLE_MAX_CHARS, LIST_ROW_TITLE_MAX_CHARS
+from whatsapp_messages import BUTTON_TITLE_MAX_CHARS, LIST_ROW_TITLE_MAX_CHARS, LIST_ROWS_MAX, REPLY_BUTTONS_MAX
 
 
 class LanguagesTest(unittest.TestCase):
@@ -31,6 +31,18 @@ class LanguagesTest(unittest.TestCase):
             self.assertLessEqual(len(messages['translate_menu_section']), LIST_ROW_TITLE_MAX_CHARS, iso)
         for iso, language in LANGUAGES.items():
             self.assertLessEqual(len(language.label), LIST_ROW_TITLE_MAX_CHARS, iso)
+
+    def test_buttons_and_menu_rows_fit_whatsapp(self):
+        # One reply button per action and one menu row per language: WhatsApp refuses more.
+        self.assertLessEqual(len(ACTIONS), REPLY_BUTTONS_MAX)
+        self.assertLessEqual(len(LANGUAGES), LIST_ROWS_MAX)
+
+    def test_an_unknown_language_gets_the_default_ones_message(self):
+        self.assertEqual(get_localized_message('xx', 'header'), get_localized_message(DEFAULT_LANGUAGE, 'header'))
+
+    def test_an_unknown_key_raises(self):
+        with self.assertRaises(ValueError):
+            get_localized_message('en', 'no_such_key')
 
     def test_unsupported_language_answers_in_the_current_one(self):
         success, reply = check_supported_language('ja', 'it')

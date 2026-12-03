@@ -15,10 +15,10 @@
 
 ## A language
 
-1. Add a block to `localized_messages` with every key, `language_name` in English (it goes into the
-   translation prompt).
-2. Add its native label with a flag to `LANGUAGE_LABELS`. The translation menu is a WhatsApp list:
-   at most 10 rows.
+1. Add a block to `localized_messages` with every key.
+2. Add it to `LANGUAGES`: its name in English (it goes into the translation prompt) and its native
+   label with a flag (the translation menu shows it). The menu is a WhatsApp list: at most 10 rows.
+   `tests/test_translations.py` fails until both are there with every key.
 3. Add the calling codes where it is the one main supported language to
    `COUNTRY_CALLING_CODE_LANGUAGES`, and leave out codes shared with another supported language
    (the comment above the dict says why).

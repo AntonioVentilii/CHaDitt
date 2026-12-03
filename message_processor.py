@@ -9,8 +9,8 @@ from configs import GRAPH_API_TOKEN, MOBILE_ID
 from openai_wrapper.audio import speech_to_text
 from openai_wrapper.chat import correct_text, summarize_text, translate_text
 from openai_wrapper.language import get_intended_language_iso
-from translations import (DEFAULT_LANGUAGE, LANGUAGE_LABELS, check_supported_language, get_localized_message,
-                          language_for_wa_id)
+from translations import (DEFAULT_LANGUAGE, LANGUAGES, check_supported_language, get_localized_message,
+                          language_for_wa_id, language_name)
 from whatsapp_errors import WHATSAPP_ERRORS, raise_with_meta_error
 
 PROCESSING_REACTION = '👂'
@@ -84,7 +84,7 @@ def parse_reply_id(reply_id: str) -> tuple[str, str | None, str]:
     """(action, target language, media id) of a tapped button or a picked menu row. The target language is None
     but for a row of the translation menu, the media id is '' on buttons sent before it was added."""
     parts = reply_id.split(':')
-    if len(parts) == 3 and parts[1] in LANGUAGE_LABELS:
+    if len(parts) == 3 and parts[1] in LANGUAGES:
         return parts[0], parts[1], parts[2]
     return parts[0], None, parts[1] if len(parts) > 1 else ''
 
@@ -92,8 +92,7 @@ def parse_reply_id(reply_id: str) -> tuple[str, str | None, str]:
 def translation_languages(language: str) -> tuple[str, str]:
     """The language to translate into and the one to use when the text is already in it."""
     fallback = DEFAULT_LANGUAGE if language != DEFAULT_LANGUAGE else FALLBACK_TRANSLATION_LANGUAGE
-    return (get_localized_message(language, 'language_name'),
-            get_localized_message(fallback, 'language_name'))
+    return language_name(language), language_name(fallback)
 
 
 def run_action(action: str, text: str, target: str = None) -> str:
@@ -192,8 +191,8 @@ class MessageProcessor:
                 'button': get_localized_message(language, 'translate_menu_button')[:BUTTON_TITLE_MAX_CHARS],
                 'sections': [{
                     'title': get_localized_message(language, 'translate_menu_section')[:LIST_ROW_TITLE_MAX_CHARS],
-                    'rows': [{'id': f'translate:{iso}:{media_id}', 'title': label[:LIST_ROW_TITLE_MAX_CHARS]}
-                             for iso, label in LANGUAGE_LABELS.items()],
+                    'rows': [{'id': f'translate:{iso}:{media_id}', 'title': option.label[:LIST_ROW_TITLE_MAX_CHARS]}
+                             for iso, option in LANGUAGES.items()],
                 }],
             },
         })
@@ -354,7 +353,7 @@ class MessageProcessor:
             result = run_action(action, transcription, target or language)
             title = f"*{get_localized_message(language, f'{action}_header')}*"
             if target:
-                title = f'{title} ({LANGUAGE_LABELS[target]})'
+                title = f'{title} ({LANGUAGES[target].label})'
             self.send_text(recipient_id, self.prefixed(f'{title}\n\n{result}'), transcription_message_id)
         # The button's boundary: whatever failed (download, ffmpeg, OpenAI, WhatsApp), the user hears about it.
         except Exception as e:

@@ -19,4 +19,4 @@ OpenAI retires models; a retired model makes every call fail with a 404 (PR #12)
 Short prompts sit inline in the function that uses them (`chat.py`); long ones in
 [`openai_wrapper/prompts.py`](../../../openai_wrapper/prompts.py). Prompts are in English, ask for the
 result only, and keep the text's language unless the action is a translation. Language names reach
-the prompt from `language_name` in `translations.py`, never typed again.
+the prompt from `language_name` (`LANGUAGES` in `translations.py`), never typed again.

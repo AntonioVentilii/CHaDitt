@@ -15,8 +15,8 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `split_text(text, limit)`    | 67   | Cuts a text into WhatsApp-sized pieces at a line break or a space            |
 | `parse_reply_id(reply_id)`   | 83   | `(action, target language, media id)` of a button or menu row id             |
 | `translation_languages(iso)` | 92   | Language name to translate into, and the fallback when already in it         |
-| `run_action(action, text, target)` | 99  | Dispatches an action name to its OpenAI function                         |
-| `action_from_typed_choice(text)` | 109 | `1`, `2`, `3` typed in reply to a transcription, as an action            |
+| `run_action(action, text, target)` | 98  | Dispatches an action name to its OpenAI function                         |
+| `action_from_typed_choice(text)` | 108 | `1`, `2`, `3` typed in reply to a transcription, as an action            |
 
 ## Errors of WhatsApp calls (`whatsapp_errors.py`)
 
@@ -30,17 +30,17 @@ Everything shared that already exists. Search here before writing a helper, a co
 
 | Method                                  | Line | What it does                                                    |
 | --------------------------------------- | ---- | --------------------------------------------------------------- |
-| `get_/set_user_language`                | 128  | A sender's language, defaulting to the one of their number      |
-| `get_/set_user_transcription`           | 134  | A transcription by the id of a message that shows it            |
-| `send_reaction`, `mark_as_read`         | 143  | Best-effort side calls                                          |
-| `send_text(to, text, reply_to)`         | 155  | Text reply, split and chained when long; returns the ids        |
-| `send_interactive(to, reply_to, interactive)` | 165 | An interactive message (buttons or list); returns its id |
-| `send_buttons(...)`                     | 174  | Body with one reply button per action                           |
-| `send_language_menu(...)`               | 186  | List of languages to translate into                             |
-| `send_transcription(...)`               | 201  | Transcription with buttons, split when longer than a button body |
+| `get_/set_user_language`                | 127  | A sender's language, defaulting to the one of their number      |
+| `get_/set_user_transcription`           | 133  | A transcription by the id of a message that shows it            |
+| `send_reaction`, `mark_as_read`         | 142  | Best-effort side calls                                          |
+| `send_text(to, text, reply_to)`         | 154  | Text reply, split and chained when long; returns the ids        |
+| `send_interactive(to, reply_to, interactive)` | 164 | An interactive message (buttons or list); returns its id |
+| `send_buttons(...)`                     | 173  | Body with one reply button per action                           |
+| `send_language_menu(...)`               | 185  | List of languages to translate into                             |
+| `send_transcription(...)`               | 200  | Transcription with buttons, split when longer than a button body |
 | `transcribe(media_id, progress)`        | 287  | Download, convert to mp3, transcribe; records the stage reached |
-| `prefixed(text)`                        | 254  | A text reply with the processor's `reply_prefix` (the test route's) |
-| `send_failure(...)`                     | 395  | Best-effort "something went wrong" in the sender's language     |
+| `prefixed(text)`                        | 253  | A text reply with the processor's `reply_prefix` (the test route's) |
+| `send_failure(...)`                     | 394  | Best-effort "something went wrong" in the sender's language     |
 
 ## Constants
 
@@ -53,9 +53,9 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `MESSAGES_ENDPOINT`                          | `message_processor.py:30`              | Graph API endpoint outgoing messages are posted to |
 | `DEBUG_REPLY_PREFIX`                         | `message_processor.py:32`              | Starts every reply on the test route      |
 | `ACTIONS`                                    | `message_processor.py:40`              | The reply buttons, in order               |
-| `DEFAULT_LANGUAGE`                           | `translations.py:132`                  | `it`                                      |
-| `LANGUAGE_LABELS`                            | `translations.py:135`                  | How each language names itself, with a flag |
-| `COUNTRY_CALLING_CODE_LANGUAGES`             | `translations.py:149`                  | Calling code to language                  |
+| `DEFAULT_LANGUAGE`                           | `translations.py:128`                  | `it`                                      |
+| `LANGUAGES`                                  | `translations.py:137`                  | Every supported language, in menu order: its English `name` (for prompts) and its `label` (how it names itself, with a flag) |
+| `COUNTRY_CALLING_CODE_LANGUAGES`             | `translations.py:151`                  | Calling code to language                  |
 | `TRANSCRIPTION_MODEL`, `CHAT_MODEL`, `CHAT_REASONING_EFFORT` | `openai_wrapper/models.py:6` | OpenAI settings                  |
 | `ISO_CODE_LENGTH`                            | `openai_wrapper/language.py:4`         | Length of an ISO 639-1 code               |
 | `GRAPH_API_TOKEN`, `MOBILE_ID`, `DEBUG_CHAT_IDS` | `configs.py:16`                     | WhatsApp settings                         |
@@ -65,15 +65,16 @@ Everything shared that already exists. Search here before writing a helper, a co
 
 ## Strings and languages (`translations.py`)
 
-- `localized_messages` (line 1): every user-facing string, keyed by language then by message key.
-  Keys: `language_name`, `unsupported_content`, `changed_language`, `language_not_supported`,
+- `localized_messages` (line 3): every user-facing string, keyed by language then by message key.
+  Keys: `unsupported_content`, `changed_language`, `language_not_supported`,
   `header`, `actions_prompt`, `<action>_button`, `<action>_header`, `translate_menu_prompt`,
   `translate_menu_button`, `translate_menu_section`, `choice_not_recognized`, `context_not_found`,
   `action_failed`.
-- `get_localized_message(iso, key, **kwargs)` (line 179): a string in a language, falling back to
+- `language_name(iso)` (line 181): the English name of a language, for a prompt.
+- `get_localized_message(iso, key, **kwargs)` (line 186): a string in a language, falling back to
   the default language; raises on an unknown key.
-- `language_for_wa_id(wa_id)` (line 171): a sender's language from the longest matching calling code.
-- `check_supported_language(iso, language)` (line 187): whether a requested language is supported,
+- `language_for_wa_id(wa_id)` (line 173): a sender's language from the longest matching calling code.
+- `check_supported_language(iso, language)` (line 194): whether a requested language is supported,
   with the reply to send.
 
 ## OpenAI (`openai_wrapper/`)

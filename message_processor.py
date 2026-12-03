@@ -8,7 +8,7 @@ from limits import VOICE_NOTE_MAX_MINUTES, RateLimit, VoiceNoteTooLong
 from logs import describe, log_outcome, log_statuses, masked, short_id
 from memory import Once, Recent
 from openai_wrapper.language import get_intended_language_iso
-from stages import StageError, stage
+from stages import DOWNLOAD, REPLY, StageError, stage
 from transcription import transcribe_voice_note
 from translations import check_supported_language, get_localized_message, language_for_wa_id
 from whatsapp_errors import WHATSAPP_ERRORS
@@ -36,10 +36,9 @@ class StillHandling(Exception):
 
 class MessageProcessor:
     def __init__(self, reply_prefix: str = '', only_senders: list[str] | None = None):
-        """`reply_prefix` starts every text reply; `only_senders`, when given, are the only senders answered. The
-        test route's processor sets both (app.py), production's neither."""
-        self.whatsapp = WhatsApp()
-        self.reply_prefix = reply_prefix
+        """`reply_prefix` starts every text the bot sends (WhatsApp adds it); `only_senders`, when given, are the only
+        senders answered. The test route's processor sets both (app.py), production's neither."""
+        self.whatsapp = WhatsApp(reply_prefix)
         self.only_senders = only_senders
         # Kept in this process's memory: the Procfile runs a single gunicorn worker (with threads) so that a button
         # tap reaches the process that sent the transcription. A restart or a deploy still forgets them, and only the
@@ -128,12 +127,9 @@ class MessageProcessor:
             language = self.get_user_language(wa_id)
             self.reply_with(message['from'], message['id'], language, 'unsupported_content', message_type=message_type)
 
-    def prefixed(self, text: str) -> str:
-        return f'{self.reply_prefix}{text}'
-
     def reply_with(self, to: str, reply_to: str, language: str, key: str, **kwargs):
         """Replies with the message `key` of translations.py, in the sender's language."""
-        self.whatsapp.send_text(to, self.prefixed(get_localized_message(language, key, **kwargs)), reply_to)
+        self.whatsapp.send_text(to, get_localized_message(language, key, **kwargs), reply_to)
 
     def answer_context_not_found(self, kind: str, message: dict, language: str, started: float):
         """The transcription a reply points to is gone, and so is the voice note: ask for it again."""
@@ -174,8 +170,8 @@ class MessageProcessor:
                 log_outcome('audio', message, 'empty transcription', started)
                 self.whatsapp.send_reaction(recipient_id, message_id, FAILED_REACTION)
                 return
-            with stage('reply'):
-                answer_ids = self.whatsapp.send_transcription(recipient_id, self.prefixed(transcription),
+            with stage(REPLY):
+                answer_ids = self.whatsapp.send_transcription(recipient_id, transcription,
                                                               message_id, language, media_id)
         except VoiceNoteTooLong as e:
             self.answer_too_long('audio', message, language, started, e)
@@ -201,7 +197,7 @@ class MessageProcessor:
             transcription = self.transcribe(media_id)
         except StageError as e:
             log_outcome('retranscribe', message, str(e), started, describe(e.__cause__))
-            if e.stage == 'download':
+            if e.stage == DOWNLOAD:
                 return ''
             raise
         log_outcome('retranscribe', message, 'ok', started, f'{len(transcription)} chars')
@@ -249,7 +245,7 @@ class MessageProcessor:
                 return
             result = run_action(action, transcription, target or language)
             title = action_title(action, target, language)
-            self.whatsapp.send_text(recipient_id, self.prefixed(f'{title}\n\n{result}'), transcription_message_id)
+            self.whatsapp.send_text(recipient_id, f'{title}\n\n{result}', transcription_message_id)
         # The button's boundary: whatever failed (download, ffmpeg, OpenAI, WhatsApp), the user hears about it.
         except Exception as e:  # noqa: BLE001
             self.answer_action_failed(label, message, language, started, e)
@@ -282,7 +278,7 @@ class MessageProcessor:
         if success:
             self.set_user_language(wa_id, iso_code)
         log_outcome('text', message, f'language {iso_code}', started)
-        self.whatsapp.send_text(recipient_id, self.prefixed(reply), message_id)
+        self.whatsapp.send_text(recipient_id, reply, message_id)
 
     def send_failure(self, recipient_id: str, message_id: str, language: str):
         try:

@@ -66,6 +66,18 @@ class TranscribeTest(unittest.TestCase):
                 processor.transcribe('media1')
             self.assertEqual(os.listdir(folder), [])
 
+    def test_a_retry_after_a_failed_reply_reuses_the_transcription(self):
+        processor = mp.MessageProcessor()
+        processor.whatsapp = mock.Mock()
+        processor.whatsapp.send_transcription.side_effect = [MetaError('refused'), ['wamid.T']]
+        message = {'id': 'wamid.1', 'from': '39123', 'type': 'audio', 'audio': {'id': 'media1'}}
+        with mock.patch.object(processor, 'transcribe', return_value='ciao') as transcribe:
+            with self.assertRaises(StageError):
+                processor.process_audio(message, '39123')
+            processor.process_audio(message, '39123')
+        transcribe.assert_called_once()
+        self.assertEqual(processor.get_user_transcription('39123', 'wamid.T'), ('ciao', 'wamid.T'))
+
 
 if __name__ == '__main__':
     unittest.main()

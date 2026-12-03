@@ -92,14 +92,14 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `within_rate_limit(message, wa_id)`     | 104  | Whether the sender is within the hour's limit; tells them once when not |
 | `StillHandling`                         | 32   | Raised when a message of the POST is still running elsewhere: the route answers 503 |
 | `dispatch(message, wa_id)`              | 116   | Hands a message, by type, to its `process_*` method             |
-| `transcribe(media_id)`                  | 188  | `transcribe_voice_note` with the processor's `WhatsApp` |
+| `transcribe(media_id)`                  | 193  | `transcribe_voice_note` with the processor's `WhatsApp` |
 | `answer_too_long(...)`                  | 143  | Logs, reacts ❌ and answers `voice_note_too_long` |
 | `answer_action_failed(...)`             | 149  | A button's failure: `answer_too_long` for a voice note too long, else `action_failed` |
-| `send_translation_menu(...)`            | 208  | Asks which language to translate into, keeping the transcription |
+| `send_translation_menu(...)`            | 213  | Asks which language to translate into, keeping the transcription |
 | `prefixed(text)`                        | 131   | A text reply with the processor's `reply_prefix` (the test route's) |
 | `reply_with(to, reply_to, language, key)` | 134   | Replies with one message of `translations.py`, prefixed |
 | `answer_context_not_found(...)`         | 138   | Logs and answers a reply whose transcription and voice note are gone |
-| `send_failure(...)`                     | 282  | Best-effort "something went wrong" in the sender's language |
+| `send_failure(...)`                     | 287  | Best-effort "something went wrong" in the sender's language |
 
 ## Constants
 

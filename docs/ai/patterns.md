@@ -83,6 +83,9 @@ other download failure is `action_failed`, since a second tap may work. No datab
   on. A bug (any other exception) still raises.
 - WhatsApp errors keep Meta's answer through `raise_with_meta_error`
   ([`whatsapp_errors.py:27`](../../whatsapp_errors.py)), which raises `MetaError`.
+- No WhatsApp call waits forever: `whatsapp-wrapper` (0.1.8 and later) gives up after its
+  `REQUEST_TIMEOUT_SECONDS` (30 s) without an answer and raises `requests.Timeout`, one of
+  `WHATSAPP_ERRORS`, so a stalled download frees its thread and Meta's retry handles the message.
 - Catch the narrowest type that can happen: `WHATSAPP_ERRORS` around a WhatsApp call, `OpenAIError`
   around an OpenAI one. A voice note's failure arrives as a `StageError`, whatever its
   stage raised; only the outer catch of a button takes `Exception`, because a failed download in

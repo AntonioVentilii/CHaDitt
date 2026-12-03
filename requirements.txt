@@ -137,5 +137,5 @@ urllib3==2.8.0
     # via requests
 werkzeug==3.1.9
     # via flask
-whatsapp-wrapper==0.1.7
+whatsapp-wrapper==0.1.8
     # via -r requirements.in

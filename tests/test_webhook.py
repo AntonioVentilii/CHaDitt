@@ -69,7 +69,6 @@ class ProcessMessageTest(unittest.TestCase):
     def setUp(self):
         self.processor = mp.MessageProcessor()
         self.processor.whatsapp = mock.Mock()
-        self.processor.whatsapp.is_banned.return_value = False
         self.message = {'id': 'wamid.1', 'from': '39123', 'type': 'audio', 'audio': {'id': 'media1'}}
 
     def test_a_message_sent_again_is_handled_once(self):

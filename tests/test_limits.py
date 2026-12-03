@@ -77,7 +77,6 @@ class ProcessorLimitsTest(unittest.TestCase):
     def setUp(self):
         self.processor = mp.MessageProcessor()
         self.processor.whatsapp = mock.Mock()
-        self.processor.whatsapp.is_banned.return_value = False
 
     def message(self, number: int) -> dict:
         return {'id': f'wamid.{number}', 'from': '39123', 'type': 'text', 'text': {'body': 'hi'}}

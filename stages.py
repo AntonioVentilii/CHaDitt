@@ -2,7 +2,7 @@ from contextlib import contextmanager
 
 
 class StageError(Exception):
-    """Handling a voice note failed at `stage` (download, convert, transcribe, reply); the cause is chained."""
+    """Handling a voice note failed at `stage` (download, measure, convert, transcribe, reply); the cause is chained."""
 
     def __init__(self, stage: str):
         super().__init__(f'failed at {stage}')

@@ -1,0 +1,68 @@
+"""What one sender may cost: how many messages an hour, and how long a voice note may be."""
+import re
+import subprocess
+import threading
+import time
+from collections import OrderedDict, deque
+
+MESSAGES_PER_HOUR = 30
+VOICE_NOTE_MAX_MINUTES = 10
+# How many senders the rate limit remembers; the one seen least recently is forgotten first.
+SENDERS_KEPT = 5000
+HOUR_SECONDS = 3600
+FFMPEG_TIMEOUT_SECONDS = 30
+# ffmpeg prints 'Duration: 00:01:02.34' for any audio it can read.
+FFMPEG_DURATION = re.compile(rb'Duration: (\d+):(\d{2}):(\d{2}(?:\.\d+)?)')
+
+
+class VoiceNoteTooLong(Exception):
+    def __init__(self, seconds: float):
+        super().__init__(f'{seconds:.0f} s, over {VOICE_NOTE_MAX_MINUTES} min')
+        self.seconds = seconds
+
+
+def audio_seconds(path: str) -> float:
+    """How long an audio file plays, as ffmpeg (already needed for the conversion) reads it."""
+    result = subprocess.run(['ffmpeg', '-hide_banner', '-i', path], capture_output=True, check=False,
+                            timeout=FFMPEG_TIMEOUT_SECONDS)
+    match = FFMPEG_DURATION.search(result.stderr)
+    if not match:
+        raise ValueError('ffmpeg reports no duration')
+    hours, minutes, seconds = match.groups()
+    return int(hours) * HOUR_SECONDS + int(minutes) * 60 + float(seconds)
+
+
+def check_voice_note_length(seconds: float):
+    if seconds > VOICE_NOTE_MAX_MINUTES * 60:
+        raise VoiceNoteTooLong(seconds)
+
+
+class RateLimit:
+    """At most `limit` messages per sender in any `window` seconds, safe across gunicorn's threads."""
+
+    def __init__(self, limit: int = MESSAGES_PER_HOUR, window: float = HOUR_SECONDS, senders_kept: int = SENDERS_KEPT,
+                 clock=time.monotonic):
+        self.limit = limit
+        self.window = window
+        self.senders_kept = senders_kept
+        self.clock = clock
+        # sender -> [times of the messages let through within the window, whether the sender was told of the limit]
+        self.senders = OrderedDict()
+        self.lock = threading.Lock()
+
+    def check(self, sender: str) -> str:
+        """'allowed', and counted; else 'limited' the first time since the last allowed one, then 'still limited'."""
+        now = self.clock()
+        with self.lock:
+            times, told = self.senders.pop(sender, None) or [deque(), False]
+            while times and times[0] <= now - self.window:
+                times.popleft()
+            if len(times) < self.limit:
+                times.append(now)
+                state, told = 'allowed', False
+            else:
+                state, told = ('still limited' if told else 'limited'), True
+            self.senders[sender] = [times, told]
+            while len(self.senders) > self.senders_kept:
+                self.senders.popitem(last=False)
+            return state

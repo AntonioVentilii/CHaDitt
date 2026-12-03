@@ -52,6 +52,15 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `Recent(size)`               | 5    | A capped, thread-safe map: `set` and `get`, keeping the `size` most recent keys |
 | `Once(size)`                 | 26   | Each key handled by one thread, once: `claim` ('claimed', 'running' or 'finished'), `finish`, `release`; running keys are never forgotten |
 
+## Cost limits (`limits.py`)
+
+| Name                         | Line | What it does                                                                 |
+| ---------------------------- | ---- | ---------------------------------------------------------------------------- |
+| `VoiceNoteTooLong`           | 18   | A voice note over `VOICE_NOTE_MAX_MINUTES`, with its length                  |
+| `audio_seconds(path)`        | 24   | How long an audio file plays, read from ffmpeg                               |
+| `check_voice_note_length(seconds)` | 35 | Raises `VoiceNoteTooLong` over the limit                               |
+| `RateLimit(limit, window, senders_kept)` | 40 | Per sender, at most `limit` messages in any `window`: `check` says 'allowed', 'limited' or 'still limited' |
+
 ## Stages of a voice note (`stages.py`)
 
 | Name                         | Line | What it does                                                                 |
@@ -71,34 +80,38 @@ Everything shared that already exists. Search here before writing a helper, a co
 
 | Method                                  | Line | What it does                                                    |
 | --------------------------------------- | ---- | --------------------------------------------------------------- |
-| `get_/set_user_language`                | 53   | A sender's language, defaulting to the one of their number |
-| `get_/set_user_transcription`           | 59   | A transcription by the id of a message that shows it |
-| `process_message(message, wa_id)`       | 76   | Handles one message once: filters, the retry guard, then `dispatch`; False while another thread still handles it |
-| `StillHandling`                         | 34   | Raised when a message of the POST is still running elsewhere: the route answers 503 |
-| `dispatch(message, wa_id)`              | 104   | Hands a message, by type, to its `process_*` method             |
-| `transcribe(media_id)`                  | 158  | Download, convert to mp3, transcribe; a failure names its stage |
-| `send_translation_menu(...)`            | 192  | Asks which language to translate into, keeping the transcription |
-| `prefixed(text)`                        | 119   | A text reply with the processor's `reply_prefix` (the test route's) |
-| `reply_with(to, reply_to, language, key)` | 122   | Replies with one message of `translations.py`, prefixed |
-| `answer_context_not_found(...)`         | 126   | Logs and answers a reply whose transcription and voice note are gone |
-| `send_failure(...)`                     | 268  | Best-effort "something went wrong" in the sender's language |
+| `get_/set_user_language`                | 55   | A sender's language, defaulting to the one of their number |
+| `get_/set_user_transcription`           | 61   | A transcription by the id of a message that shows it |
+| `process_message(message, wa_id)`       | 78   | Handles one message once: filters, the retry guard, the rate limit, then `dispatch`; False while another thread still handles it |
+| `within_rate_limit(message, wa_id)`     | 107  | Whether the sender is within the hour's limit; tells them once when not |
+| `StillHandling`                         | 35   | Raised when a message of the POST is still running elsewhere: the route answers 503 |
+| `dispatch(message, wa_id)`              | 118   | Hands a message, by type, to its `process_*` method             |
+| `transcribe(media_id)`                  | 177  | Download, convert to mp3, transcribe; a failure names its stage |
+| `send_translation_menu(...)`            | 215  | Asks which language to translate into, keeping the transcription |
+| `prefixed(text)`                        | 133   | A text reply with the processor's `reply_prefix` (the test route's) |
+| `reply_with(to, reply_to, language, key)` | 136   | Replies with one message of `translations.py`, prefixed |
+| `answer_context_not_found(...)`         | 140   | Logs and answers a reply whose transcription and voice note are gone |
+| `send_failure(...)`                     | 291  | Best-effort "something went wrong" in the sender's language |
 
 ## Constants
 
 | Name                                         | Where                                  | Meaning                                   |
 | -------------------------------------------- | -------------------------------------- | ----------------------------------------- |
-| `PROCESSING_`, `WORKING_`, `DONE_`, `FAILED_REACTION` | `message_processor.py:20`     | The progress emojis                       |
+| `PROCESSING_`, `WORKING_`, `DONE_`, `FAILED_REACTION` | `message_processor.py:21`     | The progress emojis                       |
 | `BUTTONS_BODY_MAX_CHARS`, `BUTTON_TITLE_MAX_CHARS`, `LIST_ROW_TITLE_MAX_CHARS`, `TEXT_BODY_MAX_CHARS` | `whatsapp_messages.py:11` | WhatsApp limits |
 | `META_ERROR_BODY_MAX_CHARS`                  | `whatsapp_errors.py:4`                 | How much of Meta's error to keep          |
 | `FALLBACK_TRANSLATION_LANGUAGE`              | `actions.py:6`                         | Target when the text is already in the default language |
 | `MESSAGES_ENDPOINT`                          | `whatsapp_messages.py:18`              | Graph API endpoint outgoing messages are posted to |
-| `TRANSCRIPTIONS_KEPT`, `HANDLED_MESSAGES_KEPT` | `message_processor.py:28`            | How much the process remembers           |
-| `IGNORED_TYPES`                              | `message_processor.py:31`              | Message types that get no answer          |
-| `DEBUG_REPLY_PREFIX`                         | `message_processor.py:26`              | Starts every reply on the test route      |
+| `TRANSCRIPTIONS_KEPT`, `HANDLED_MESSAGES_KEPT` | `message_processor.py:29`            | How much the process remembers           |
+| `MESSAGES_PER_HOUR`, `VOICE_NOTE_MAX_MINUTES` | `limits.py:8`                         | What one sender may cost                  |
+| `SENDERS_KEPT`, `HOUR_SECONDS`               | `limits.py:11`                         | How many senders the rate limit remembers; its window |
+| `FFMPEG_DURATION`, `FFMPEG_TIMEOUT_SECONDS`  | `limits.py:13`                         | Reading a duration from ffmpeg            |
+| `IGNORED_TYPES`                              | `message_processor.py:32`              | Message types that get no answer          |
+| `DEBUG_REPLY_PREFIX`                         | `message_processor.py:27`              | Starts every reply on the test route      |
 | `ACTIONS`                                    | `actions.py:14`                        | The reply buttons, in order               |
-| `DEFAULT_LANGUAGE`                           | `translations.py:128`                  | `it`                                      |
-| `LANGUAGES`                                  | `translations.py:137`                  | Every supported language, in menu order: its English `name` (for prompts) and its `label` (how it names itself, with a flag) |
-| `COUNTRY_CALLING_CODE_LANGUAGES`             | `translations.py:151`                  | Calling code to language                  |
+| `DEFAULT_LANGUAGE`                           | `translations.py:143`                  | `it`                                      |
+| `LANGUAGES`                                  | `translations.py:152`                  | Every supported language, in menu order: its English `name` (for prompts) and its `label` (how it names itself, with a flag) |
+| `COUNTRY_CALLING_CODE_LANGUAGES`             | `translations.py:166`                  | Calling code to language                  |
 | `TRANSCRIPTION_MODEL`, `CHAT_MODEL`, `CHAT_REASONING_EFFORT` | `openai_wrapper/models.py:6` | OpenAI settings                  |
 | `ISO_CODE_LENGTH`                            | `openai_wrapper/language.py:4`         | Length of an ISO 639-1 code               |
 | `OPENAI_TIMEOUT_SECONDS`, `OPENAI_MAX_RETRIES` | `openai_wrapper/client.py:6`         | How long an OpenAI call may take, and its retries |

@@ -6,6 +6,7 @@ sets dummy credentials, so `app` imports without a `.env`. They cover the webhoo
 the forwarding to a developer's machine in testing mode and the `/test/webhook` gate
 (`test_webhook_signature.py`), which errors are caught where (`test_errors.py`), the stages of a voice
 note (`test_stages.py`), how a webhook is read and a message handled once (`test_webhook.py`), the
+cost limits (`test_limits.py`), the
 languages and their messages (`test_translations.py`), the OpenAI client's limits and an empty answer
 (`test_openai_wrapper.py`), and the pure helpers (`test_helpers.py`: `split_text`, `parse_reply_id`,
 `action_title`, `action_from_typed_choice`, `language_for_wa_id`, `masked`, `short_id`). A new pure
@@ -18,7 +19,8 @@ request and on `main`, and Heroku waits for it before deploying:
 
 1. Install the locked requirements on the Python of `.python-version`, with ffmpeg.
 2. `import app` with dummy credentials, the way gunicorn loads it.
-3. Generate an ogg/opus voice note and convert it to mp3 with `convert_audio_to_mp3`.
+3. Generate an ogg/opus voice note, measure it with `audio_seconds` (the real ffmpeg, which the unit
+   tests mock) and convert it to mp3 with `convert_audio_to_mp3`.
 
 Run the same locally before a pull request:
 

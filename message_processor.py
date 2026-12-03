@@ -7,6 +7,7 @@ from whatsapp_wrapper.audio_utilities import convert_audio_to_mp3
 
 from actions import action_from_typed_choice, action_title, parse_reply_id, run_action
 from configs import MOBILE_ID
+from limits import VOICE_NOTE_MAX_MINUTES, RateLimit, VoiceNoteTooLong, audio_seconds, check_voice_note_length
 from logs import describe, log_outcome, log_statuses, masked, short_id
 from memory import Once, Recent
 from openai_wrapper.audio import speech_to_text
@@ -49,6 +50,7 @@ class MessageProcessor:
         self.user_to_language = {}
         self.transcriptions = Recent(TRANSCRIPTIONS_KEPT)
         self.handled_messages = Once(HANDLED_MESSAGES_KEPT)
+        self.rate_limit = RateLimit()
 
     def set_user_language(self, user_id: str, language: str):
         self.user_to_language[user_id] = language
@@ -93,13 +95,25 @@ class MessageProcessor:
             log_outcome(message['type'], message, f'already {claim}', time.monotonic())
             return claim == 'finished'
         try:
-            self.whatsapp.mark_as_read(message['id'])
-            self.dispatch(message, wa_id)
+            if self.within_rate_limit(message, wa_id):
+                self.whatsapp.mark_as_read(message['id'])
+                self.dispatch(message, wa_id)
         except Exception:
             self.handled_messages.release(message['id'])
             raise
         self.handled_messages.finish(message['id'])
         return True
+
+    def within_rate_limit(self, message: dict, wa_id: str) -> bool:
+        """Whether the sender is within MESSAGES_PER_HOUR. The first message over it is told so, the next ones in
+        the hour get nothing: each answer costs, and so would a reply to every one."""
+        state = self.rate_limit.check(message['from'])
+        if state == 'allowed':
+            return True
+        log_outcome(message['type'], message, state, time.monotonic())
+        if state == 'limited':
+            self.reply_with(message['from'], message['id'], self.get_user_language(wa_id), 'too_many_messages')
+        return False
 
     def dispatch(self, message: dict, wa_id: str):
         message_type = message['type']
@@ -145,6 +159,11 @@ class MessageProcessor:
             with stage('reply'):
                 answer_ids = self.whatsapp.send_transcription(recipient_id, self.prefixed(transcription),
                                                               message_id, language, media_id)
+        except VoiceNoteTooLong as e:
+            log_outcome('audio', message, 'too long', started, str(e))
+            self.whatsapp.send_reaction(recipient_id, message_id, FAILED_REACTION)
+            self.reply_with(recipient_id, message_id, language, 'voice_note_too_long', minutes=VOICE_NOTE_MAX_MINUTES)
+            return
         except StageError as e:
             log_outcome('audio', message, str(e), started, describe(e.__cause__))
             self.whatsapp.send_reaction(recipient_id, message_id, FAILED_REACTION)
@@ -156,12 +175,16 @@ class MessageProcessor:
                     f'{len(transcription)} chars, reply {short_id(answer_ids[-1])}')
 
     def transcribe(self, media_id: str) -> str:
-        """Downloads a voice note from WhatsApp and transcribes it; a failure raises a StageError naming the stage.
-        The audio files are deleted once read: a voice note is not kept on the dyno."""
+        """Downloads a voice note from WhatsApp and transcribes it; a failure raises a StageError naming the stage,
+        a voice note over VOICE_NOTE_MAX_MINUTES raises VoiceNoteTooLong before it costs a transcription. The audio
+        files are deleted once read: a voice note is not kept on the dyno."""
         with stage('download'):
             media_file = self.whatsapp.download_media(media_id)
         files = [media_file]
         try:
+            with stage('measure'):
+                seconds = audio_seconds(media_file)
+            check_voice_note_length(seconds)
             with stage('convert'):
                 media_file_mp3 = convert_audio_to_mp3(media_file)
                 files.append(media_file_mp3)

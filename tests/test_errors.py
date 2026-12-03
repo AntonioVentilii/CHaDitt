@@ -58,7 +58,8 @@ class TranscribeTest(unittest.TestCase):
             processor = mp.MessageProcessor()
             processor.whatsapp = mock.Mock()
             processor.whatsapp.download_media.return_value = ogg
-            with mock.patch.object(mp, 'convert_audio_to_mp3', return_value=mp3), \
+            with mock.patch.object(mp, 'audio_seconds', return_value=5.0), \
+                    mock.patch.object(mp, 'convert_audio_to_mp3', return_value=mp3), \
                     mock.patch.object(mp, 'speech_to_text', side_effect=OpenAIError('down')), \
                     self.assertRaises(StageError):
                 processor.transcribe('media1')

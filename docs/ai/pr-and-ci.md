@@ -38,7 +38,7 @@ One workflow, [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml), on e
 and on pushes to `main`. Heroku deploys `main` only after it is green, so a red job on `main` blocks
 production.
 
-- `smoke-test`: install the lock, `import app`, convert a voice note ([`testing.md`](./testing.md)).
+- `smoke-test`: install the lock, `import app`, measure and convert a voice note ([`testing.md`](./testing.md)).
 - `quality-gate`: the mechanical limits below.
 
 ## The quality gate

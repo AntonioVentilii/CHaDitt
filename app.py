@@ -1,31 +1,19 @@
 import functools
 import hashlib
 import hmac
-import os
 import threading
 
 import requests
-from dotenv import load_dotenv
 from flask import Flask, abort, jsonify, request
 
-from configs import DEBUG_CHAT_IDS
+from configs import APP_SECRET, DEBUG_CHAT_IDS, IS_TESTING, LOCAL_DEV_URL, TEST_WEBHOOK_ENABLED, WEBHOOK_VERIFY_TOKEN
 from message_processor import DEBUG_REPLY_PREFIX, MessageProcessor
 
 app = Flask(__name__)
 
-load_dotenv()
-
-WEBHOOK_VERIFY_TOKEN = os.getenv('WEBHOOK_VERIFY_TOKEN')
 # Meta signs every webhook POST with the app secret: X-Hub-Signature-256 = 'sha256=' + HMAC-SHA256(body).
-APP_SECRET = os.getenv('APP_SECRET', '')
 SIGNATURE_HEADER = 'X-Hub-Signature-256'
 SIGNATURE_PREFIX = 'sha256='
-
-TRUE_VALUES = ['true', '1', 't', 'y', 'yes']
-IS_TESTING = os.getenv('IS_TESTING', 'false').lower() in TRUE_VALUES
-# The debug route that a testing deploy forwards to; set only on a developer's machine, never on Heroku.
-TEST_WEBHOOK_ENABLED = os.getenv('TEST_WEBHOOK_ENABLED', 'false').lower() in TRUE_VALUES
-LOCAL_DEV_URL = os.getenv('LOCAL_DEV_URL', '').strip()
 LOCAL_DEV_TIMEOUT_SECONDS = 5
 
 message_processor = MessageProcessor()

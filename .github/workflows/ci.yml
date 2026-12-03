@@ -58,13 +58,14 @@ jobs:
         run: npx --yes jscpd@5.4.2 .
 
       - name: Keep files short
-        # At most 300 lines for every Python file.
+        env:
+          MAX_LINES: 300
         run: |
           status=0
           for f in $(git ls-files '*.py'); do
             lines=$(wc -l < "$f")
-            if [ "$lines" -gt 300 ]; then
-              echo "$f has $lines lines, over the limit of 300"
+            if [ "$lines" -gt "$MAX_LINES" ]; then
+              echo "$f has $lines lines, over the limit of $MAX_LINES"
               status=1
             fi
           done

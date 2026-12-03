@@ -29,8 +29,9 @@ DEBUG_CHAT_IDS = [chat_id.strip() for chat_id in os.getenv('DEBUG_CHAT_IDS', '')
 WEBHOOK_VERIFY_TOKEN = os.getenv('WEBHOOK_VERIFY_TOKEN')
 APP_SECRET = required('APP_SECRET')
 
-# Testing mode: production forwards every webhook to LOCAL_DEV_URL (set by scripts/turn_on_testing.sh), and the
-# developer's machine opens the test route. TEST_WEBHOOK_ENABLED is set only there, never on Heroku.
+# Testing mode: production forwards to LOCAL_DEV_URL (set by scripts/turn_on_testing.sh) the webhooks wholly about
+# DEBUG_CHAT_IDS senders (app.only_about_debug_senders), and the developer's machine opens the test route.
+# TEST_WEBHOOK_ENABLED is set only there, never on Heroku.
 IS_TESTING = env_flag('IS_TESTING')
 LOCAL_DEV_URL = os.getenv('LOCAL_DEV_URL', '').strip()
 TEST_WEBHOOK_ENABLED = env_flag('TEST_WEBHOOK_ENABLED')

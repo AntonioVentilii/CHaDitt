@@ -54,7 +54,7 @@ Two jobs:
   and a `None` default typed as optional (RUF013). The limits are in `ruff.toml`.
 - **jscpd** ([`.jscpd.json`](../../.jscpd.json)): no duplicated block in the Python code
   (threshold 0%, today's value).
-- **File length**: 300 lines per Python file, every file; the step in `ci.yml` holds the limit.
+- **File length**: `MAX_LINES` lines per Python file, every file; the step in `ci.yml` holds the limit.
 
 No function is over a limit and no file has a cap. The one `noqa` left is `BLE001` on the outer catch
 of a button in `process_action`, which must hear of any failure; it says why in a comment. Ruff's

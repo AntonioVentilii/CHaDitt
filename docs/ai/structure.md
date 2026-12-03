@@ -3,12 +3,14 @@
 A flat Flask app: eleven modules at the root and one package. Gunicorn loads `app:app`.
 
 ```
-app.py                 Flask app and routes; nothing else
-configs.py             every environment variable, read once (WhatsApp, webhook, testing mode)
+app.py                 Flask app and routes, the signature check, testing mode's forwarding, the test route's
+                       processor
+configs.py             every environment variable but OPENAI_API_KEY, read once (WhatsApp, webhook, testing
+                       mode); the OpenAI client reads OPENAI_API_KEY itself
 message_processor.py   MessageProcessor: webhook routing, the process_* handlers, in-memory state
 whatsapp_messages.py   WhatsApp: everything the bot sends (text, reactions, buttons, the language menu),
                        its limits, and split_text
-actions.py             ACTIONS, the button and menu ids (parse_reply_id), run_action
+actions.py             ACTIONS, the button and menu ids (build_reply_id, parse_reply_id), run_action
 logs.py                the log lines: log_outcome, log_statuses, masked, short_id, describe
 webhook.py             read_webhook: the messages and statuses of a POST addressed to this bot's number
 memory.py              Recent: a capped, thread-safe map (transcriptions); Once: each message id handled once

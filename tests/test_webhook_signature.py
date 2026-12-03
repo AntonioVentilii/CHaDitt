@@ -181,16 +181,27 @@ class TestWebhookRouteTest(WebhookTestCase):
 
     def test_test_processor_marks_replies_and_answers_only_debug_senders(self):
         test_processor = app.test_message_processor()
-        self.assertEqual(test_processor.prefixed('hi'), '*DEBUG*: hi')
+        self.assertEqual(test_processor.whatsapp.prefixed('hi'), '*DEBUG*: hi')
         self.assertIs(test_processor.only_senders, app.DEBUG_CHAT_IDS)
-        self.assertEqual(app.message_processor.prefixed('hi'), 'hi')
+        self.assertEqual(app.message_processor.whatsapp.prefixed('hi'), 'hi')
         self.assertIsNone(app.message_processor.only_senders)
 
     def test_test_processor_marks_the_failure_reply_too(self):
         test_processor = app.test_message_processor()
-        with mock.patch.object(test_processor.whatsapp, 'send_text') as send_text:
+        with mock.patch.object(test_processor.whatsapp, 'wa') as wa:
             test_processor.send_failure('39123', 'wamid.1', 'it')
-        self.assertTrue(send_text.call_args.args[1].startswith('*DEBUG*: '))
+        self.assertTrue(wa.send_text.call_args.args[1].startswith('*DEBUG*: '))
+
+    def test_test_processor_marks_the_transcription_and_its_buttons_first(self):
+        test_processor = app.test_message_processor()
+        with mock.patch.object(test_processor.whatsapp, 'wa') as wa:
+            test_processor.whatsapp.send_transcription('39123', 'x' * 5000, 'wamid.1', 'it', 'media1')
+        texts = [call.args[1] for call in wa.send_text.call_args_list]
+        self.assertTrue(texts[0].startswith('*DEBUG*: *'))
+        self.assertGreater(len(texts), 1)
+        self.assertTrue(all(text.startswith('*DEBUG*: ') and len(text) <= 4096 for text in texts))
+        buttons = wa.post_request.call_args.kwargs['data']['interactive']
+        self.assertTrue(buttons['body']['text'].startswith('*DEBUG*: '))
 
     def test_concurrent_first_calls_build_one_test_processor(self):
         app.build_test_message_processor.cache_clear()

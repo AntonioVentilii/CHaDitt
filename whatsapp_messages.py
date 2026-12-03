@@ -1,7 +1,7 @@
 from whatsapp_wrapper import WhatsAppAPI
 from whatsapp_wrapper.message_object import MessageObject
 
-from actions import ACTIONS
+from actions import ACTIONS, build_reply_id
 from configs import GRAPH_API_TOKEN, MOBILE_ID
 from translations import LANGUAGES, get_localized_message
 from logs import short_id
@@ -37,8 +37,13 @@ def split_text(text: str, limit: int = TEXT_BODY_MAX_CHARS) -> list[str]:
 class WhatsApp:
     """The bot's number: every message it sends, built here and sent through whatsapp-wrapper."""
 
-    def __init__(self):
+    def __init__(self, reply_prefix: str = ''):
+        """`reply_prefix` starts every text the bot sends, buttons' and menus' included: the test route's marks them."""
         self.wa = WhatsAppAPI(mobile_id=MOBILE_ID, api_token=GRAPH_API_TOKEN, error_handler=raise_with_meta_error)
+        self.reply_prefix = reply_prefix
+
+    def prefixed(self, text: str) -> str:
+        return f'{self.reply_prefix}{text}'
 
     def download_media(self, media_id: str) -> str:
         """Downloads a voice note or other media to a local file and returns its path."""
@@ -57,11 +62,12 @@ class WhatsApp:
             print(f"Failed to mark message {short_id(message_id)} as read: {e}")
 
     def send_text(self, to: str, text: str, reply_to: str) -> list[str]:
-        """Sends text, in several messages each replying to the previous one if it is too long; returns their ids."""
+        """Sends text, in several messages each replying to the previous one if it is too long; returns their ids.
+        Every piece starts with the reply prefix, with room left for it."""
         ids = []
-        for piece in split_text(text):
+        for piece in split_text(text, TEXT_BODY_MAX_CHARS - len(self.reply_prefix)):
             # Not saved to the wrapper's database: without one it would warn with the whole message in the logs.
-            ret = self.wa.send_text(to, piece, reply_to_message_id=reply_to, save_to_db=False)
+            ret = self.wa.send_text(to, self.prefixed(piece), reply_to_message_id=reply_to, save_to_db=False)
             reply_to = ret['messages'][0]['id']
             ids.append(reply_to)
         return ids
@@ -71,7 +77,7 @@ class WhatsApp:
         for these yet, so the message goes through its public POST, which keeps the error handler."""
         data = MessageObject(to, reply_to_message_id=reply_to).base_data
         data['type'] = 'interactive'
-        data['interactive'] = interactive
+        data['interactive'] = {**interactive, 'body': {'text': self.prefixed(interactive['body']['text'])}}
         response = self.wa.post_request(MESSAGES_ENDPOINT, data=data, base_url=self.wa.mobile_url)
         return response.json()['messages'][0]['id']
 
@@ -81,7 +87,7 @@ class WhatsApp:
             'type': 'button',
             'body': {'text': body},
             'action': {'buttons': [
-                {'type': 'reply', 'reply': {'id': f'{action}:{media_id}',
+                {'type': 'reply', 'reply': {'id': build_reply_id(action, media_id),
                                             'title': get_localized_message(language, f'{action}_button')}}
                 for action in ACTIONS
             ]},
@@ -96,7 +102,8 @@ class WhatsApp:
                 'button': get_localized_message(language, 'translate_menu_button')[:BUTTON_TITLE_MAX_CHARS],
                 'sections': [{
                     'title': get_localized_message(language, 'translate_menu_section')[:LIST_ROW_TITLE_MAX_CHARS],
-                    'rows': [{'id': f'translate:{iso}:{media_id}', 'title': option.label[:LIST_ROW_TITLE_MAX_CHARS]}
+                    'rows': [{'id': build_reply_id('translate', media_id, iso),
+                              'title': option.label[:LIST_ROW_TITLE_MAX_CHARS]}
                              for iso, option in LANGUAGES.items()],
                 }],
             },
@@ -108,7 +115,7 @@ class WhatsApp:
         that shows the transcription first."""
         header = get_localized_message(language, 'header')
         text = f'*{header}*\n\n{transcription}'
-        if len(text) <= BUTTONS_BODY_MAX_CHARS:
+        if len(self.prefixed(text)) <= BUTTONS_BODY_MAX_CHARS:
             return [self.send_buttons(to, text, reply_to, language, media_id)]
         text_ids = self.send_text(to, text, reply_to)
         buttons_id = self.send_buttons(to, get_localized_message(language, 'actions_prompt'), text_ids[-1], language,

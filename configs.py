@@ -23,7 +23,7 @@ def required(name: str) -> str:
 # WhatsApp
 GRAPH_API_TOKEN = required('GRAPH_API_TOKEN')
 MOBILE_ID = required('MOBILE_ID')
-DEBUG_CHAT_IDS = os.getenv('DEBUG_CHAT_IDS', '').split(',')
+DEBUG_CHAT_IDS = [chat_id.strip() for chat_id in os.getenv('DEBUG_CHAT_IDS', '').split(',') if chat_id.strip()]
 
 # The webhook: Meta's verification token, and the app secret Meta signs every POST with.
 WEBHOOK_VERIFY_TOKEN = os.getenv('WEBHOOK_VERIFY_TOKEN')

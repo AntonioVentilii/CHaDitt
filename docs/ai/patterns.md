@@ -6,7 +6,7 @@ end are in the code but must not be copied.
 ## Handling a webhook
 
 - One entry point, `MessageProcessor.process_webhook_post_request`
-  ([`message_processor.py:68`](../../message_processor.py)). `read_webhook`
+  ([`message_processor.py:67`](../../message_processor.py)). `read_webhook`
   ([`webhook.py:8`](../../webhook.py)) reads every entry, change and message of the POST and drops
   the changes for other phone numbers; delivery statuses are logged.
 - Each message goes through `process_message`: senders outside `only_senders` (the
@@ -17,8 +17,8 @@ end are in the code but must not be copied.
   Then it is marked read and `dispatch` hands it, by `message['type']`, to one `process_*` method.
 - Each `process_*` method reads `recipient_id`, `message_id` and the sender's language at its top,
   starts a timer, and ends in one outcome log line. Example: `process_audio`
-  ([`message_processor.py:130`](../../message_processor.py)). One exception, in `process_text`
-  ([`message_processor.py:245`](../../message_processor.py)): a typed reply that names an action
+  ([`message_processor.py:126`](../../message_processor.py)). One exception, in `process_text`
+  ([`message_processor.py:241`](../../message_processor.py)): a typed reply that names an action
   leaves its outcome to `process_action`.
 - The route always answers `{'success': True}` when the handler returns. An exception becomes a 500,
   which makes Meta retry: raise only when a retry could help (the transcription), not for side calls.
@@ -27,21 +27,24 @@ end are in the code but must not be copied.
 ## Replies
 
 - Every answer is a reply to a message (`reply_to`), so the chat shows what it answers.
-- Text goes through `send_text` ([`whatsapp_messages.py:59`](../../whatsapp_messages.py)), which
+- Text goes through `send_text` ([`whatsapp_messages.py:64`](../../whatsapp_messages.py)), which
   splits at WhatsApp's 4096 characters and chains the pieces as replies. A reply that is one message
   of `translations.py` goes through `reply_with(to, reply_to, language, key)`
-  ([`message_processor.py:121`](../../message_processor.py)), which also adds the reply prefix.
+  ([`message_processor.py:117`](../../message_processor.py)).
 - Interactive messages (buttons, list) go through `send_interactive`
-  ([`whatsapp_messages.py:69`](../../whatsapp_messages.py)), which wraps an `interactive` dict in
+  ([`whatsapp_messages.py:75`](../../whatsapp_messages.py)), which wraps an `interactive` dict in
   `MessageObject(...).base_data` and posts it with the wrapper's public `post_request`:
-  `send_buttons` ([`whatsapp_messages.py:78`](../../whatsapp_messages.py)),
-  `send_language_menu` ([`whatsapp_messages.py:90`](../../whatsapp_messages.py)). Titles are cut to
+  `send_buttons` ([`whatsapp_messages.py:84`](../../whatsapp_messages.py)),
+  `send_language_menu` ([`whatsapp_messages.py:96`](../../whatsapp_messages.py)). Titles are cut to
   the WhatsApp limits with the named constants.
 - A button id encodes what is needed to act without memory: `'<action>:<media id>'`, and for a menu
-  row `'translate:<iso>:<media id>'`; `parse_reply_id`
-  ([`actions.py:17`](../../actions.py)) reads both.
-- Every text reply goes through `prefixed` ([`message_processor.py:118`](../../message_processor.py)),
-  which adds the processor's `reply_prefix`: empty in production, `*DEBUG*: ` on the test route.
+  row `'translate:<iso>:<media id>'`. `build_reply_id` ([`actions.py:18`](../../actions.py)) writes
+  both and `parse_reply_id` ([`actions.py:25`](../../actions.py)) reads them back; never format an
+  id by hand.
+- Every text the bot sends starts with the `reply_prefix` of its `WhatsApp`
+  ([`whatsapp_messages.py:37`](../../whatsapp_messages.py)): `send_text` adds it to every piece of a
+  split text and `send_interactive` to the body, so it comes before the transcription's header and on
+  the buttons and the menu too. It is empty in production and `*DEBUG*: ` on the test route.
 - The test route has its own `MessageProcessor`, built on first use by `test_message_processor`
   ([`app.py:33`](../../app.py)) with a reply prefix and `DEBUG_CHAT_IDS` as its only senders. A
   difference between the two routes is a setting of the processor, never a flag passed down the calls.
@@ -61,13 +64,13 @@ the handled message ids (`Once`). Languages and transcriptions are read and writ
 keyed by the id of every message a reply can point to (the transcription, the buttons, the menu), and
 by the voice note's own id as soon as it is transcribed, so Meta's retry of a failed reply reuses it.
 When a lookup misses, the voice note is downloaded and transcribed again (`transcribe_again`,
-[`message_processor.py:179`](../../message_processor.py)). No database, no files.
+[`message_processor.py:175`](../../message_processor.py)). No database, no files.
 
 ## Errors
 
 - Side calls are best effort: `send_reaction`, `mark_as_read`
-  ([`whatsapp_messages.py:53`](../../whatsapp_messages.py)) and `send_failure`
-  ([`message_processor.py:272`](../../message_processor.py)) catch `WHATSAPP_ERRORS`, print and carry
+  ([`whatsapp_messages.py:58`](../../whatsapp_messages.py)) and `send_failure`
+  ([`message_processor.py:268`](../../message_processor.py)) catch `WHATSAPP_ERRORS`, print and carry
   on. A bug (any other exception) still raises.
 - WhatsApp errors keep Meta's answer through `raise_with_meta_error`
   ([`whatsapp_errors.py:15`](../../whatsapp_errors.py)), which raises `MetaError`.
@@ -78,8 +81,8 @@ When a lookup misses, the voice note is downloaded and transcribed again (`trans
   in a comment.
 - A failure in a button's action reacts ❌ and tells the user with `action_failed`, then returns.
 - Errors are described for logs with `describe(e)` ([`logs.py:25`](../../logs.py)).
-- Handling a voice note runs in stages (download, convert, transcribe, reply), each inside
-  `with stage(name):` ([`stages.py:13`](../../stages.py)), which turns any
+- Handling a voice note runs in stages (`DOWNLOAD`, `CONVERT`, `TRANSCRIBE`, `REPLY`, named once in
+  `stages.py`), each inside `with stage(name):` ([`stages.py:16`](../../stages.py)), which turns any
   failure into a `StageError` naming the stage; the outcome line is `failed at <stage>`.
 
 ## Logs

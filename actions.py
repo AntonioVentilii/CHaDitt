@@ -12,15 +12,23 @@ FALLBACK_TRANSLATION_LANGUAGE = 'en'
 # Transcriptions live in memory only: when a restart wiped the one a button points to, the voice note is downloaded
 # from WhatsApp again and transcribed again, for as long as Meta keeps it.
 ACTIONS = ('correct', 'summarize', 'translate')
+REPLY_ID_SEPARATOR = ':'
+
+
+def build_reply_id(action: str, media_id: str, target: str | None = None) -> str:
+    """The id of a button ('<action>:<media id>') or of a translation menu row ('translate:<iso code>:<media id>'),
+    which parse_reply_id reads back."""
+    parts = (action, target, media_id) if target else (action, media_id)
+    return REPLY_ID_SEPARATOR.join(parts)
 
 
 def parse_reply_id(reply_id: str) -> tuple[str, str | None, str]:
     """(action, target language, media id) of a tapped button or a picked menu row. The target language is None
     but for a row of the translation menu, the media id is '' on buttons sent before it was added."""
-    parts = reply_id.split(':')
-    if len(parts) == 3 and parts[1] in LANGUAGES:
-        return parts[0], parts[1], parts[2]
-    return parts[0], None, parts[1] if len(parts) > 1 else ''
+    parts = reply_id.split(REPLY_ID_SEPARATOR)
+    media_id = parts[-1] if len(parts) > 1 else ''
+    target = parts[1] if len(parts) == 3 and parts[1] in LANGUAGES else None
+    return parts[0], target, media_id
 
 
 def translation_languages(language: str) -> tuple[str, str]:

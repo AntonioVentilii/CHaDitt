@@ -7,7 +7,11 @@ target-version = "py314"
 # on a `def` exempts the whole function from that rule: those functions are unchecked until split, so never
 # grow them (the cleanup splits them and removes the `noqa`).
 # PLR1702 (nesting depth) is a preview rule, enabled alone.
-select = ["E", "F", "C90", "PLR0911", "PLR0912", "PLR0913", "PLR0915", "PLR1702", "ERA", "FBT001", "FBT002", "RUF100"]
+# BLE001 and TRY002: catch and raise specific exceptions; a boundary that must catch everything says why in a
+# comment and carries `noqa: BLE001`. B, SIM, C4, PIE, RET, UP: common bugs and needlessly roundabout code.
+# RUF013: a parameter that defaults to None says so in its type.
+select = ["E", "F", "C90", "PLR0911", "PLR0912", "PLR0913", "PLR0915", "PLR1702", "ERA", "FBT001", "FBT002", "RUF100",
+          "BLE001", "TRY002", "B", "SIM", "C4", "PIE", "RET", "UP", "RUF013"]
 preview = true
 explicit-preview-rules = true
 

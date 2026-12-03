@@ -46,16 +46,18 @@ production.
 - **ruff** ([`ruff.toml`](../../ruff.toml), version pinned in
   [`requirements-dev.txt`](../../requirements-dev.txt)): pyflakes and pycodestyle errors, lines of
   120, and for every function: complexity, branches, returns, statements, arguments, nesting depth,
-  no boolean flag parameters, no commented-out code. The limits are in `ruff.toml`.
+  no boolean flag parameters, no commented-out code. Also: no blind `except Exception` and no bare
+  `raise Exception` (BLE001, TRY002), the bugbear and simplify families (B, SIM, C4, PIE, RET, UP),
+  and a `None` default typed as optional (RUF013). The limits are in `ruff.toml`.
 - **jscpd** ([`.jscpd.json`](../../.jscpd.json)): no duplicated block in the Python code
   (threshold 0%, today's value).
-- **File length**: 300 lines per Python file; the step in `ci.yml` holds the limit and the caps.
+- **File length**: 300 lines per Python file, every file; the step in `ci.yml` holds the limit.
 
-The functions already over a limit carry `# noqa: <rule>` on their `def` line, and the files over
-300 lines have a cap at today's size. Ruff's RUF100 fails on a `noqa` that is no longer needed, so
-the baseline only shrinks (a `noqa` on a `def` exempts the whole function, so never grow one): when a change brings a function under a limit, remove its `noqa`; when it
-shrinks a capped file, lower or remove its cap. Never add a `noqa`, raise a limit or a cap, or
-loosen the threshold to get to green (rule 11 of the standard): split the function instead.
+No function is over a limit and no file has a cap. The one `noqa` left is `BLE001` on the outer catch
+of a button in `process_action`, which must hear of any failure; it says why in a comment. Ruff's
+RUF100 fails on a `noqa` that is no longer needed. Never add a `noqa`, raise a limit, add a cap or
+loosen the threshold to get to green (rule 11 of the standard): split the function or the file
+instead. A new catch-all boundary is the one exception, with its reason in a comment.
 
 ## Before opening a pull request
 

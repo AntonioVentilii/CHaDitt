@@ -1,8 +1,8 @@
 import unittest
 
-from actions import ACTIONS, action_from_typed_choice, parse_reply_id
+from actions import ACTIONS, action_from_typed_choice, action_title, parse_reply_id
 from logs import masked, short_id
-from translations import DEFAULT_LANGUAGE, language_for_wa_id
+from translations import DEFAULT_LANGUAGE, LANGUAGES, get_localized_message, language_for_wa_id
 from whatsapp_messages import split_text
 
 
@@ -27,6 +27,14 @@ class SplitTextTest(unittest.TestCase):
         pieces = split_text(text)
         self.assertTrue(all(len(piece) <= 4096 for piece in pieces))
         self.assertEqual(' '.join(pieces).split(), text.split())
+
+
+class ActionTitleTest(unittest.TestCase):
+    def test_bold_header(self):
+        self.assertEqual(action_title('summarize', None, 'it'), f"*{get_localized_message('it', 'summarize_header')}*")
+
+    def test_translation_names_the_language(self):
+        self.assertTrue(action_title('translate', 'fr', 'it').endswith(f" ({LANGUAGES['fr'].label})"))
 
 
 class ParseReplyIdTest(unittest.TestCase):

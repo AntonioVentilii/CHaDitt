@@ -79,14 +79,13 @@ def webhook():
             return challenge, 200
         return 'Webhook verification failed', 403
 
-    elif request.method == 'POST':
-        require_valid_signature(request)
-        if IS_TESTING and LOCAL_DEV_URL:
-            forward_to_local_dev(request)
-        data = request.json
-        result = message_processor.process_webhook_post_request(data)
-
-        return jsonify(result)
+    # The route takes GET and POST only, so this is a POST.
+    require_valid_signature(request)
+    if IS_TESTING and LOCAL_DEV_URL:
+        forward_to_local_dev(request)
+    data = request.json
+    result = message_processor.process_webhook_post_request(data)
+    return jsonify(result)
 
 
 @app.route('/test/webhook', methods=['POST'])

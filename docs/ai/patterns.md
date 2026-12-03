@@ -52,7 +52,7 @@ end are in the code but must not be copied.
   split text and `send_interactive` to the body, so it comes before the transcription's header and on
   the buttons and the menu too. It is empty in production and `*DEBUG*: ` on the test route.
 - The test route has its own `MessageProcessor`, built on first use by `test_message_processor`
-  ([`app.py:41`](../../app.py)) with a reply prefix and `DEBUG_CHAT_IDS` as its only senders. A
+  ([`app.py:42`](../../app.py)) with a reply prefix and `DEBUG_CHAT_IDS` as its only senders. A
   difference between the two routes is a setting of the processor, never a flag passed down the calls.
 
 ## Progress feedback

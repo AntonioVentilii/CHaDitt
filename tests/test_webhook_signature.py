@@ -86,6 +86,11 @@ class WebhookSignatureTest(WebhookTestCase):
         self.assertEqual(response.data, b'42')
         self.assertTrue(response.content_type.startswith('text/plain'))
 
+    def test_the_challenge_goes_back_escaped(self):
+        with mock.patch.object(app, 'WEBHOOK_VERIFY_TOKEN', 'token'):
+            response = self.client.get('/webhook?hub.mode=subscribe&hub.verify_token=token&hub.challenge=<b>1</b>')
+        self.assertEqual(response.data, b'&lt;b&gt;1&lt;/b&gt;')
+
     def test_verification_fails_with_a_wrong_token(self):
         with mock.patch.object(app, 'WEBHOOK_VERIFY_TOKEN', 'token'):
             response = self.client.get('/webhook?hub.mode=subscribe&hub.verify_token=other&hub.challenge=42')

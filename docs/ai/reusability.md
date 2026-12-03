@@ -148,10 +148,10 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `REPLY_BUTTONS_MAX`, `LIST_ROWS_MAX`         | `whatsapp_messages.py:19`              | The most reply buttons and list rows WhatsApp allows on a message (tested against `ACTIONS` and `LANGUAGES`) |
 | `CLAIMED`, `RUNNING`, `FINISHED`             | `memory.py:28`                         | What `Once.claim` answers                 |
 | `LANGUAGE_ANSWER_MAX_TOKENS`                 | `openai_wrapper/language.py:6`         | Room for the language code in the answer  |
-| `WEBHOOK_MAX_BYTES`                          | `app.py:15`                            | The largest webhook body read; a larger one gets 413 |
-| `SIGNATURE_HEADER`, `SIGNATURE_PREFIX`       | `app.py:21`                            | Meta's webhook signature header           |
-| `TEST_PROCESSOR_LOCK`                        | `app.py:33`                            | Builds the test route's processor once across threads |
-| `LOCAL_DEV_TIMEOUT_SECONDS`, `LOCAL_DEV_ANSWER_WAIT_SECONDS` | `app.py:23` | How long a forward to the developer's machine may take to connect and to answer; a late answer counts as delivered |
+| `WEBHOOK_MAX_BYTES`                          | `app.py:16`                            | The largest webhook body read; a larger one gets 413 |
+| `SIGNATURE_HEADER`, `SIGNATURE_PREFIX`       | `app.py:22`                            | Meta's webhook signature header           |
+| `TEST_PROCESSOR_LOCK`                        | `app.py:34`                            | Builds the test route's processor once across threads |
+| `LOCAL_DEV_TIMEOUT_SECONDS`, `LOCAL_DEV_ANSWER_WAIT_SECONDS` | `app.py:24` | How long a forward to the developer's machine may take to connect and to answer; a late answer counts as delivered |
 | `DEFAULT_LANGUAGE`                           | `translations.py:143`                  | `it`                                      |
 | `LANGUAGES`                                  | `translations.py:152`                  | Every supported language, in menu order: its English `name` (for prompts) and its `label` (how it names itself, with a flag) |
 | `COUNTRY_CALLING_CODE_LANGUAGES`             | `translations.py:166`                  | Calling code to language                  |
@@ -186,11 +186,11 @@ Everything shared that already exists. Search here before writing a helper, a co
 | Name                               | Line | What it does                                                           |
 | ---------------------------------- | ---- | ---------------------------------------------------------------------- |
 | `build_test_message_processor()`   | 37   | Builds the test route's processor (cached; call `test_message_processor`) |
-| `test_message_processor()`         | 41   | The test route's processor, built once on first use, under `TEST_PROCESSOR_LOCK` |
-| `only_about_debug_senders(data)`   | 48   | Whether a POST may go to the developer's machine: every change for `MOBILE_ID`, every message from and status to a `DEBUG_CHAT_IDS` sender |
-| `forward_to_local_dev(req)`        | 57   | Best-effort forward of a signed POST to the developer's machine        |
-| `has_valid_signature(req)`         | 74   | Checks Meta's `X-Hub-Signature-256` against `APP_SECRET`               |
-| `require_valid_signature(req)`     | 83   | 401 unless the signature is valid                                      |
+| `test_message_processor()`         | 42   | The test route's processor, built once on first use, under `TEST_PROCESSOR_LOCK` |
+| `only_about_debug_senders(data)`   | 49   | Whether a POST may go to the developer's machine: every change for `MOBILE_ID`, every message from and status to a `DEBUG_CHAT_IDS` sender |
+| `forward_to_local_dev(req)`        | 58   | Best-effort forward of a signed POST to the developer's machine        |
+| `has_valid_signature(req)`         | 75   | Checks Meta's `X-Hub-Signature-256` against `APP_SECRET`               |
+| `require_valid_signature(req)`     | 84   | 401 unless the signature is valid                                      |
 | `still_handling(e)`                | 89   | The route's answer to `StillHandling`: 503, so Meta tries again later  |
 
 ## OpenAI (`openai_wrapper/`)

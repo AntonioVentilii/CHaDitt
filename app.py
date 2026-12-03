@@ -1,6 +1,7 @@
 import functools
 import hashlib
 import hmac
+import html
 import threading
 
 import requests
@@ -102,11 +103,12 @@ def webhook():
         mode = request.args.get('hub.mode')
         verify_token = request.args.get('hub.verify_token', '')
         challenge = request.args.get('hub.challenge', '')
-        # An unset token verifies nothing, and the challenge goes back as plain text, never as a page.
+        # An unset token verifies nothing, and the challenge (Meta sends a number) goes back escaped, as plain text,
+        # never as a page.
         if mode == 'subscribe' and WEBHOOK_VERIFY_TOKEN and hmac.compare_digest(
                 verify_token.encode(), WEBHOOK_VERIFY_TOKEN.encode()):
             print('Webhook verified')
-            return challenge, 200, {'Content-Type': 'text/plain; charset=utf-8'}
+            return html.escape(challenge), 200, {'Content-Type': 'text/plain; charset=utf-8'}
         return 'Webhook verification failed', 403
 
     # The route takes GET and POST only, so this is a POST.

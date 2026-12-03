@@ -59,7 +59,7 @@ end are in the code but must not be copied.
 
 Reactions on the user's message, never extra text: 👂 while transcribing, ⏳ while a button's action
 runs, ✅ when done, ❌ on failure (`*_REACTION` constants,
-[`message_processor.py:19`](../../message_processor.py)).
+[`message_processor.py:17`](../../message_processor.py)).
 
 ## State
 

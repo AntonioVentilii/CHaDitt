@@ -1,11 +1,11 @@
 from contextlib import contextmanager
 
 # The stages of handling a voice note, in order.
-DOWNLOAD, CONVERT, TRANSCRIBE, REPLY = 'download', 'convert', 'transcribe', 'reply'
+DOWNLOAD, MEASURE, CONVERT, TRANSCRIBE, REPLY = 'download', 'measure', 'convert', 'transcribe', 'reply'
 
 
 class StageError(Exception):
-    """Handling a voice note failed at `stage` (download, convert, transcribe, reply); the cause is chained."""
+    """Handling a voice note failed at `stage` (download, measure, convert, transcribe, reply); the cause is chained."""
 
     def __init__(self, stage: str):
         super().__init__(f'failed at {stage}')

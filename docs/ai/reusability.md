@@ -27,16 +27,16 @@ Everything shared that already exists. Search here before writing a helper, a co
 
 | Name                                    | Line | What it does                                                    |
 | --------------------------------------- | ---- | --------------------------------------------------------------- |
-| `split_text(text, limit)`               | 20   | Cuts a text into WhatsApp-sized pieces at a line break or a space |
-| `WhatsApp`                              | 36   | The bot's number: `self.whatsapp` on `MessageProcessor` |
-| `is_banned(sender)`                     | 42   | Whether the wrapper's ban list has the sender |
-| `download_media(media_id)`              | 45   | A voice note to a local file |
-| `send_reaction`, `mark_as_read`         | 49   | Best-effort side calls |
-| `send_text(to, text, reply_to)`         | 61   | Text reply, split and chained when long; returns the ids |
-| `send_interactive(to, reply_to, interactive)` | 71   | An interactive message (buttons or list); returns its id |
-| `send_buttons(...)`                     | 80   | Body with one reply button per action |
-| `send_language_menu(...)`               | 92   | List of languages to translate into |
-| `send_transcription(...)`               | 107  | Transcription with buttons, split when longer than a button body |
+| `split_text(text, limit)`               | 21   | Cuts a text into WhatsApp-sized pieces at a line break or a space |
+| `WhatsApp`                              | 37   | The bot's number: `self.whatsapp` on `MessageProcessor` |
+| `is_banned(sender)`                     | 43   | Whether the wrapper's ban list has the sender |
+| `download_media(media_id)`              | 46   | A voice note to a local file |
+| `send_reaction`, `mark_as_read`         | 50   | Best-effort side calls |
+| `send_text(to, text, reply_to)`         | 62   | Text reply, split and chained when long; returns the ids |
+| `send_interactive(to, reply_to, interactive)` | 72   | An interactive message (buttons or list); returns its id |
+| `send_buttons(...)`                     | 81   | Body with one reply button per action |
+| `send_language_menu(...)`               | 93   | List of languages to translate into |
+| `send_transcription(...)`               | 108  | Transcription with buttons, split when longer than a button body |
 
 ## Stages of a voice note (`stages.py`)
 
@@ -71,10 +71,10 @@ Everything shared that already exists. Search here before writing a helper, a co
 | Name                                         | Where                                  | Meaning                                   |
 | -------------------------------------------- | -------------------------------------- | ----------------------------------------- |
 | `PROCESSING_`, `WORKING_`, `DONE_`, `FAILED_REACTION` | `message_processor.py:18`     | The progress emojis                       |
-| `BUTTONS_BODY_MAX_CHARS`, `BUTTON_TITLE_MAX_CHARS`, `LIST_ROW_TITLE_MAX_CHARS`, `TEXT_BODY_MAX_CHARS` | `whatsapp_messages.py:10` | WhatsApp limits |
+| `BUTTONS_BODY_MAX_CHARS`, `BUTTON_TITLE_MAX_CHARS`, `LIST_ROW_TITLE_MAX_CHARS`, `TEXT_BODY_MAX_CHARS` | `whatsapp_messages.py:11` | WhatsApp limits |
 | `META_ERROR_BODY_MAX_CHARS`                  | `whatsapp_errors.py:4`                 | How much of Meta's error to keep          |
 | `FALLBACK_TRANSLATION_LANGUAGE`              | `actions.py:6`                         | Target when the text is already in the default language |
-| `MESSAGES_ENDPOINT`                          | `whatsapp_messages.py:17`              | Graph API endpoint outgoing messages are posted to |
+| `MESSAGES_ENDPOINT`                          | `whatsapp_messages.py:18`              | Graph API endpoint outgoing messages are posted to |
 | `DEBUG_REPLY_PREFIX`                         | `message_processor.py:24`              | Starts every reply on the test route      |
 | `ACTIONS`                                    | `actions.py:14`                        | The reply buttons, in order               |
 | `DEFAULT_LANGUAGE`                           | `translations.py:128`                  | `it`                                      |

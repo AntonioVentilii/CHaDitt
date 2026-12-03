@@ -4,6 +4,7 @@ from whatsapp_wrapper.message_object import MessageObject
 from actions import ACTIONS
 from configs import GRAPH_API_TOKEN, MOBILE_ID
 from translations import LANGUAGES, get_localized_message
+from logs import short_id
 from whatsapp_errors import WHATSAPP_ERRORS, raise_with_meta_error
 
 # WhatsApp allows at most 1024 characters in the body of a message with reply buttons.
@@ -50,13 +51,13 @@ class WhatsApp:
         try:
             self.wa.send_reaction(recipient_id, message_id, emoji, save_to_db=False)
         except WHATSAPP_ERRORS as e:
-            print(f"Failed to send reaction {emoji} to message {message_id}: {e}")
+            print(f"Failed to send reaction {emoji} to message {short_id(message_id)}: {e}")
 
     def mark_as_read(self, message_id: str):
         try:
             self.wa.mark_as_read(message_id)
         except WHATSAPP_ERRORS as e:
-            print(f"Failed to mark message {message_id} as read: {e}")
+            print(f"Failed to mark message {short_id(message_id)} as read: {e}")
 
     def send_text(self, to: str, text: str, reply_to: str) -> list[str]:
         """Sends text, in several messages each replying to the previous one if it is too long; returns their ids."""

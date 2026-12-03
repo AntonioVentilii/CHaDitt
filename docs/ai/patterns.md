@@ -77,13 +77,14 @@ end up in `heroku logs` and the Papertrail add-on.
 
 ## OpenAI
 
-- Text actions go through `simple_query` ([`openai_wrapper/chat.py:8`](../../openai_wrapper/chat.py)):
+- Text actions go through `simple_query` ([`openai_wrapper/chat.py:5`](../../openai_wrapper/chat.py)):
   a system prompt plus the text, with the model and reasoning effort from `models.py`.
 - Prompts ask the model to keep the text's language and to reply with the result only.
+- Every call uses the one `client` of [`openai_wrapper/client.py`](../../openai_wrapper/client.py);
+  never build another `OpenAI()`.
 
 ## Anti-patterns in the code (do not copy)
 
-- Two OpenAI client styles: a module-level client in `chat.py`, one per call in `audio.py`.
 - `forward_to_local_dev` ([`app.py:39`](../../app.py)) returns a tuple on one path and `None` on the
   others, and the caller ignores both.
 - `raise Exception(...)` and bare `except Exception` instead of specific types.

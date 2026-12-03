@@ -10,6 +10,7 @@ message_processor.py   MessageProcessor: webhook routing, WhatsApp replies, in-m
 translations.py        user-facing strings per language, language labels, calling code to language
 stages.py              StageError and stage(): a voice note's failure named by its stage
 openai_wrapper/
+  client.py            the one OpenAI client every call shares
   models.py            the OpenAI model names and settings
   prompts.py           long prompts (transcription hint, language detection)
   audio.py             speech_to_text
@@ -25,7 +26,7 @@ app.py ─┬─▶ configs.py
         └─▶ message_processor.py ─▶ configs.py
                                  ├─▶ translations.py
                                  ├─▶ stages.py
-                                 └─▶ openai_wrapper.{audio,chat,language} ─▶ openai_wrapper.{models,prompts}
+                                 └─▶ openai_wrapper.{audio,chat,language} ─▶ openai_wrapper.{client,models,prompts}
 ```
 
 - `translations.py` and `configs.py` import nothing from the project.

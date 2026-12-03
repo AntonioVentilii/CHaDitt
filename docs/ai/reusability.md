@@ -82,9 +82,10 @@ Everything shared that already exists. Search here before writing a helper, a co
 
 | Function                                         | What it does                                     |
 | ------------------------------------------------ | ------------------------------------------------ |
-| `speech_to_text(path)` (`audio.py:7`)            | Transcribes an audio file                        |
-| `simple_query(prompt, text, max_completion_tokens)` (`chat.py:8`) | One system prompt plus the text, returns the answer |
-| `correct_text`, `summarize_text`, `translate_text` (`chat.py:23`) | The three actions             |
+| `client` (`client.py:4`)                         | The shared OpenAI client                         |
+| `speech_to_text(path)` (`audio.py:6`)            | Transcribes an audio file                        |
+| `simple_query(prompt, text, max_completion_tokens)` (`chat.py:5`) | One system prompt plus the text, returns the answer |
+| `correct_text`, `summarize_text`, `translate_text` (`chat.py:20`) | The three actions             |
 | `get_intended_language_iso(text)` (`language.py:7`) | The ISO code of the language a text asks for  |
 
 ## From `whatsapp-wrapper`

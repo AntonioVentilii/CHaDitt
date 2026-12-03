@@ -5,8 +5,8 @@ from actions import ACTIONS, TRANSLATE, build_reply_id
 from configs import GRAPH_API_TOKEN, MOBILE_ID
 from text_format import bold, titled
 from translations import LANGUAGES, get_localized_message
-from logs import short_id
-from whatsapp_errors import WHATSAPP_ERRORS, raise_with_meta_error
+from logs import describe, short_id
+from whatsapp_errors import MEDIA_GONE_STATUSES, WHATSAPP_ERRORS, MediaGone, MetaError, raise_with_meta_error
 
 # WhatsApp allows at most 1024 characters in the body of a message with reply buttons.
 BUTTONS_BODY_MAX_CHARS = 1024
@@ -53,8 +53,14 @@ class WhatsApp:
         return sender in self.wa.banned_users
 
     def download_media(self, media_id: str) -> str:
-        """Downloads a voice note or other media to a local file and returns its path."""
-        return self.wa.get_media(media_id)
+        """Downloads a voice note or other media to a local file and returns its path; MediaGone when WhatsApp no
+        longer has it, any other failure as it came."""
+        try:
+            return self.wa.get_media(media_id)
+        except MetaError as e:
+            if e.status in MEDIA_GONE_STATUSES:
+                raise MediaGone(media_id) from e
+            raise
 
     def send_reaction(self, recipient_id: str, message_id: str, emoji: str):
         try:
@@ -68,10 +74,11 @@ class WhatsApp:
         except WHATSAPP_ERRORS as e:
             print(f"Failed to mark message {short_id(message_id)} as read: {e}")
 
-    def send_text(self, to: str, text: str, reply_to: str) -> list[str]:
+    def send_text(self, to: str, text: str, reply_to: str, sent: list[str] | None = None) -> list[str]:
         """Sends text, in several messages each replying to the previous one if it is too long; returns their ids.
-        Every piece starts with the reply prefix, with room left for it."""
-        ids = []
+        Every piece starts with the reply prefix, with room left for it. `sent`, when given, collects the ids as they
+        go out, so a caller knows what was sent before a failure."""
+        ids = sent if sent is not None else []
         for piece in split_text(text, TEXT_BODY_MAX_CHARS - len(self.reply_prefix)):
             # Not saved to the wrapper's database: without one it would warn with the whole message in the logs.
             ret = self.wa.send_text(to, self.prefixed(piece), reply_to_message_id=reply_to, save_to_db=False)
@@ -124,7 +131,14 @@ class WhatsApp:
         text = titled(bold(header), transcription)
         if len(self.prefixed(text)) <= BUTTONS_BODY_MAX_CHARS:
             return [self.send_buttons(to, text, reply_to, language, media_id)]
-        text_ids = self.send_text(to, text, reply_to)
-        buttons_id = self.send_buttons(to, get_localized_message(language, 'actions_prompt'), text_ids[-1], language,
-                                       media_id)
-        return text_ids + [buttons_id]
+        # Once a piece is out, a failure is not raised: Meta's retry would send the whole transcription again.
+        ids = []
+        try:
+            self.send_text(to, text, reply_to, sent=ids)
+            ids.append(self.send_buttons(to, get_localized_message(language, 'actions_prompt'), ids[-1], language,
+                                         media_id))
+        except WHATSAPP_ERRORS as e:
+            if not ids:
+                raise
+            print(f"Sent the transcription in part, up to {short_id(ids[-1])}: {describe(e)}")
+        return ids

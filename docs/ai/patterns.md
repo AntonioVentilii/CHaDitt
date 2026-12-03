@@ -21,7 +21,7 @@ end are in the code but must not be copied.
 - Each `process_*` method reads `recipient_id`, `message_id` and the sender's language at its top,
   starts a timer, and ends in one outcome log line. Example: `process_audio`
   ([`message_processor.py:155`](../../message_processor.py)). One exception, `process_typed_choice`
-  ([`message_processor.py:264`](../../message_processor.py)): a typed reply that names an action
+  ([`message_processor.py:266`](../../message_processor.py)): a typed reply that names an action
   leaves its outcome to `process_action`. `process_text` only routes a text: to
   `process_typed_choice` when it replies to a transcription, else to `process_language_request`.
 - A title over a body (a transcription, an action's answer) is `titled(bold(...), body)` of
@@ -33,15 +33,15 @@ end are in the code but must not be copied.
 ## Replies
 
 - Every answer is a reply to a message (`reply_to`), so the chat shows what it answers.
-- Text goes through `send_text` ([`whatsapp_messages.py:71`](../../whatsapp_messages.py)), which
+- Text goes through `send_text` ([`whatsapp_messages.py:77`](../../whatsapp_messages.py)), which
   splits at WhatsApp's 4096 characters and chains the pieces as replies. A reply that is one message
   of `translations.py` goes through `reply_with(to, reply_to, language, key)`
   ([`message_processor.py:131`](../../message_processor.py)).
 - Interactive messages (buttons, list) go through `send_interactive`
-  ([`whatsapp_messages.py:82`](../../whatsapp_messages.py)), which wraps an `interactive` dict in
+  ([`whatsapp_messages.py:89`](../../whatsapp_messages.py)), which wraps an `interactive` dict in
   `MessageObject(...).base_data` and posts it with the wrapper's public `post_request`:
-  `send_buttons` ([`whatsapp_messages.py:91`](../../whatsapp_messages.py)),
-  `send_language_menu` ([`whatsapp_messages.py:103`](../../whatsapp_messages.py)). Titles are cut to
+  `send_buttons` ([`whatsapp_messages.py:98`](../../whatsapp_messages.py)),
+  `send_language_menu` ([`whatsapp_messages.py:110`](../../whatsapp_messages.py)). Titles are cut to
   the WhatsApp limits with the named constants.
 - A button id encodes what is needed to act without memory: `'<action>:<media id>'`, and for a menu
   row `'translate:<iso>:<media id>'`. `build_reply_id` ([`actions.py:27`](../../actions.py)) writes
@@ -71,22 +71,30 @@ the most recent senders. Languages and transcriptions are read and written only 
 keyed by the id of every message a reply can point to (the transcription, the buttons, the menu), and
 by the voice note's own id as soon as it is transcribed, so Meta's retry of a failed reply reuses it.
 When a lookup misses, the voice note is downloaded and transcribed again (`transcribe_again`,
-[`message_processor.py:193`](../../message_processor.py)). No database, no files.
+[`message_processor.py:194`](../../message_processor.py)); only when WhatsApp no longer has it
+(`MediaGone`: Graph answers 400 or 404 for its media id) is the user asked to send it again, and any
+other download failure is `action_failed`, since a second tap may work. No database, no files.
 
 ## Errors
 
 - Side calls are best effort: `send_reaction`, `mark_as_read`
-  ([`whatsapp_messages.py:61`](../../whatsapp_messages.py)) and `send_failure`
-  ([`message_processor.py:294`](../../message_processor.py)) catch `WHATSAPP_ERRORS`, print and carry
+  ([`whatsapp_messages.py:71`](../../whatsapp_messages.py)) and `send_failure`
+  ([`message_processor.py:296`](../../message_processor.py)) catch `WHATSAPP_ERRORS`, print and carry
   on. A bug (any other exception) still raises.
 - WhatsApp errors keep Meta's answer through `raise_with_meta_error`
-  ([`whatsapp_errors.py:15`](../../whatsapp_errors.py)), which raises `MetaError`.
+  ([`whatsapp_errors.py:27`](../../whatsapp_errors.py)), which raises `MetaError`.
 - Catch the narrowest type that can happen: `WHATSAPP_ERRORS` around a WhatsApp call, `OpenAIError`
   around an OpenAI one. A voice note's failure arrives as a `StageError`, whatever its
   stage raised; only the outer catch of a button takes `Exception`, because a failed download in
   `whatsapp-wrapper` raises a bare `Exception` and the user must hear of any failure, and it says so
   in a comment.
-- A failure in a button's action reacts ❌ and tells the user with `action_failed`, then returns.
+- A failure in a button's action reacts ❌ and tells the user with `action_failed`, then returns. An
+  empty answer from the model is such a failure (`run_action` raises), never a bare title.
+- Once part of a reply is out, its failure is not raised: Meta's retry would send it again. A long
+  transcription whose buttons fail keeps the text it sent (`send_transcription`, through `send_text`'s
+  `sent`); a typed 1, 2 or 3 still works on it.
+- An empty transcription gets ❌ and `empty_transcription`; a language answer with no code raises
+  `NoLanguageCode` and gets `action_failed`.
 - Errors are described for logs with `describe(e)` ([`logs.py:25`](../../logs.py)).
 - A voice note over `VOICE_NOTE_MAX_MINUTES` is measured right after the download and answered with
   `voice_note_too_long` and ❌, before it is converted or paid for (`VoiceNoteTooLong`, `limits.py`).

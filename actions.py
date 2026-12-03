@@ -52,9 +52,13 @@ def needs_target(action: str, target: str | None) -> bool:
 
 
 def run_action(action: str, text: str, target: str | None = None) -> str:
+    """The action's answer; an empty one is an error, so the user is told it failed rather than sent a bare title."""
     if action not in ACTION_FUNCTIONS:
         raise ValueError(f"Unknown action '{action}'")
-    return ACTION_FUNCTIONS[action](text, target)
+    result = ACTION_FUNCTIONS[action](text, target)
+    if not result:
+        raise ValueError(f"The model answered nothing for '{action}'")
+    return result
 
 
 def action_title(action: str, target: str | None, language: str) -> str:

@@ -35,10 +35,10 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `download_media(media_id)`              | 51   | A voice note to a local file |
 | `send_reaction`, `mark_as_read`         | 55   | Best-effort side calls |
 | `send_text(to, text, reply_to)`         | 67   | Text reply, split and chained when long; returns the ids |
-| `send_interactive(to, reply_to, interactive)` | 77   | An interactive message (buttons or list); returns its id |
-| `send_buttons(...)`                     | 86   | Body with one reply button per action |
-| `send_language_menu(...)`               | 98   | List of languages to translate into |
-| `send_transcription(...)`               | 114  | Transcription with buttons, split when longer than a button body |
+| `send_interactive(to, reply_to, interactive)` | 78   | An interactive message (buttons or list); returns its id |
+| `send_buttons(...)`                     | 87   | Body with one reply button per action |
+| `send_language_menu(...)`               | 99   | List of languages to translate into |
+| `send_transcription(...)`               | 115  | Transcription with buttons, split when longer than a button body |
 
 ## Reading a webhook (`webhook.py`)
 

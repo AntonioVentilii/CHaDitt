@@ -65,11 +65,12 @@ class WhatsApp:
             print(f"Failed to mark message {short_id(message_id)} as read: {e}")
 
     def send_text(self, to: str, text: str, reply_to: str) -> list[str]:
-        """Sends text, in several messages each replying to the previous one if it is too long; returns their ids."""
+        """Sends text, in several messages each replying to the previous one if it is too long; returns their ids.
+        Every piece starts with the reply prefix, with room left for it."""
         ids = []
-        for piece in split_text(self.prefixed(text)):
+        for piece in split_text(text, TEXT_BODY_MAX_CHARS - len(self.reply_prefix)):
             # Not saved to the wrapper's database: without one it would warn with the whole message in the logs.
-            ret = self.wa.send_text(to, piece, reply_to_message_id=reply_to, save_to_db=False)
+            ret = self.wa.send_text(to, self.prefixed(piece), reply_to_message_id=reply_to, save_to_db=False)
             reply_to = ret['messages'][0]['id']
             ids.append(reply_to)
         return ids

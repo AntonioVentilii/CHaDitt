@@ -32,19 +32,19 @@ end are in the code but must not be copied.
   of `translations.py` goes through `reply_with(to, reply_to, language, key)`
   ([`message_processor.py:118`](../../message_processor.py)).
 - Interactive messages (buttons, list) go through `send_interactive`
-  ([`whatsapp_messages.py:77`](../../whatsapp_messages.py)), which wraps an `interactive` dict in
+  ([`whatsapp_messages.py:78`](../../whatsapp_messages.py)), which wraps an `interactive` dict in
   `MessageObject(...).base_data` and posts it with the wrapper's public `post_request`:
-  `send_buttons` ([`whatsapp_messages.py:86`](../../whatsapp_messages.py)),
-  `send_language_menu` ([`whatsapp_messages.py:98`](../../whatsapp_messages.py)). Titles are cut to
+  `send_buttons` ([`whatsapp_messages.py:87`](../../whatsapp_messages.py)),
+  `send_language_menu` ([`whatsapp_messages.py:99`](../../whatsapp_messages.py)). Titles are cut to
   the WhatsApp limits with the named constants.
 - A button id encodes what is needed to act without memory: `'<action>:<media id>'`, and for a menu
   row `'translate:<iso>:<media id>'`. `build_reply_id` ([`actions.py:18`](../../actions.py)) writes
   both and `parse_reply_id` ([`actions.py:25`](../../actions.py)) reads them back; never format an
   id by hand.
 - Every text the bot sends starts with the `reply_prefix` of its `WhatsApp`
-  ([`whatsapp_messages.py:37`](../../whatsapp_messages.py)): `send_text` and `send_interactive` add it,
-  before the transcription's header and on the buttons' and the menu's body too. It is empty in
-  production and `*DEBUG*: ` on the test route.
+  ([`whatsapp_messages.py:37`](../../whatsapp_messages.py)): `send_text` adds it to every piece of a
+  split text and `send_interactive` to the body, so it comes before the transcription's header and on
+  the buttons and the menu too. It is empty in production and `*DEBUG*: ` on the test route.
 - The test route has its own `MessageProcessor`, built on first use by `test_message_processor`
   ([`app.py:33`](../../app.py)) with a reply prefix and `DEBUG_CHAT_IDS` as its only senders. A
   difference between the two routes is a setting of the processor, never a flag passed down the calls.

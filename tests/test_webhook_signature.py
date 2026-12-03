@@ -157,8 +157,11 @@ class TestWebhookRouteTest(WebhookTestCase):
     def test_test_processor_marks_the_transcription_and_its_buttons_first(self):
         test_processor = app.test_message_processor()
         with mock.patch.object(test_processor.whatsapp, 'wa') as wa:
-            test_processor.whatsapp.send_transcription('39123', 'x' * 2000, 'wamid.1', 'it', 'media1')
-        self.assertTrue(wa.send_text.call_args_list[0].args[1].startswith('*DEBUG*: *'))
+            test_processor.whatsapp.send_transcription('39123', 'x' * 5000, 'wamid.1', 'it', 'media1')
+        texts = [call.args[1] for call in wa.send_text.call_args_list]
+        self.assertTrue(texts[0].startswith('*DEBUG*: *'))
+        self.assertGreater(len(texts), 1)
+        self.assertTrue(all(text.startswith('*DEBUG*: ') and len(text) <= 4096 for text in texts))
         buttons = wa.post_request.call_args.kwargs['data']['interactive']
         self.assertTrue(buttons['body']['text'].startswith('*DEBUG*: '))
 

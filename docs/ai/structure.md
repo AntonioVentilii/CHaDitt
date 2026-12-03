@@ -4,7 +4,7 @@ A flat Flask app: four modules at the root and one package. Gunicorn loads `app:
 
 ```
 app.py                 Flask app and routes; nothing else
-configs.py             WhatsApp settings from the environment (GRAPH_API_TOKEN, MOBILE_ID, DEBUG_CHAT_IDS)
+configs.py             every environment variable, read once (WhatsApp, webhook, testing mode)
 message_processor.py   MessageProcessor: webhook routing, WhatsApp replies, in-memory state, log lines,
                        and the pure helpers they use (split_text, parse_reply_id, ...)
 translations.py        user-facing strings per language, language labels, calling code to language
@@ -21,15 +21,18 @@ scripts/               shell scripts for Heroku testing mode and ngrok, run from
 ## Direction of imports
 
 ```
-app.py ─▶ message_processor.py ─▶ configs.py
-                               ├─▶ translations.py
-                               └─▶ openai_wrapper.{audio,chat,language} ─▶ openai_wrapper.{client,models,prompts}
+app.py ─┬─▶ configs.py
+        └─▶ message_processor.py ─▶ configs.py
+                                 ├─▶ translations.py
+                                 └─▶ openai_wrapper.{audio,chat,language} ─▶ openai_wrapper.{client,models,prompts}
 ```
 
 - `translations.py` and `configs.py` import nothing from the project.
 - `openai_wrapper/` knows nothing about WhatsApp or `translations.py`: it takes text and plain
   language names and returns text. Keep it that way, so it can be reused or tested alone.
 - `app.py` only wires HTTP to `MessageProcessor`; message logic never goes in a route.
+  Its webhook and testing-mode settings, and the test route's `DEBUG_CHAT_IDS`, come from `configs.py`
+  too.
 - WhatsApp calls go through the `whatsapp-wrapper` package (`self.wa` on `MessageProcessor`), never
   through `requests` directly.
 
@@ -40,7 +43,7 @@ app.py ─▶ message_processor.py ─▶ configs.py
 | a string a user reads                              | `translations.py`, a key in every language                     |
 | a call to OpenAI, or a prompt                      | `openai_wrapper/` (short prompts inline in `chat.py`, long ones in `prompts.py`) |
 | a model name or model setting                      | `openai_wrapper/models.py`                                     |
-| an environment variable for WhatsApp               | `configs.py`, and `.env.template`                              |
+| an environment variable                            | `configs.py`, and `.env.template`                              |
 | a new kind of incoming message, or a new button    | `MessageProcessor` in `message_processor.py` (see `workflows/`) |
 | a pure helper on text or ids                       | a module-level function in `message_processor.py`, beside its siblings |
 | an HTTP route                                      | `app.py`                                                       |

@@ -19,12 +19,14 @@ request and on `main`, and Heroku waits for it before deploying:
 
 1. Install the locked requirements on the Python of `.python-version`, with ffmpeg.
 2. `import app` with dummy credentials, the way gunicorn loads it.
-3. Generate an ogg/opus voice note and convert it to mp3 with `convert_audio_to_mp3`.
+3. Run the unit tests.
+4. Generate an ogg/opus voice note and convert it to mp3 with `convert_audio_to_mp3`.
 
 Run the same locally before a pull request:
 
 ```bash
 GRAPH_API_TOKEN=x MOBILE_ID=x OPENAI_API_KEY=x python -c "import app"
+python -m unittest discover -s tests -t .
 ```
 
 ## Checking a change by hand
@@ -40,8 +42,8 @@ request says what was checked.
   message and status is about a sender in `DEBUG_CHAT_IDS`; other users' and the other app's never
   leave production). The local `.env` needs the same
   `APP_SECRET` as production and `TEST_WEBHOOK_ENABLED=true`, or the route answers 404 or 401.
-  Only senders in `DEBUG_CHAT_IDS` are answered, with replies
-  prefixed `*DEBUG*`. Always run `scripts/turn_off_testing.sh` afterwards: testing mode left on in
+  Only senders in `DEBUG_CHAT_IDS` are answered, and everything the bot sends them starts with
+  `*DEBUG*: ` (texts, the transcription, the buttons' and the menu's body). Always run `scripts/turn_off_testing.sh` afterwards: testing mode left on in
   production forwards to a dead URL. Both scripts write to the production app, so ask first.
 - **After a merge:** `heroku ps -a axtwo-chaditt` shows `web.1: up`, `GET /` answers 200
   `Audio Transcription Running`, and a voice note gets 👂, the transcription, then ✅.

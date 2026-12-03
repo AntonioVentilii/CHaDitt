@@ -1,8 +1,5 @@
-from openai import OpenAI
-
+from openai_wrapper.client import client
 from openai_wrapper.models import CHAT_MODEL, CHAT_REASONING_EFFORT
-
-client = OpenAI()
 
 
 def simple_query(prompt: str, text: str, max_completion_tokens: int = None) -> str:

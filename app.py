@@ -9,8 +9,13 @@ from flask import Flask, abort, jsonify, request
 from configs import (APP_SECRET, DEBUG_CHAT_IDS, IS_TESTING, LOCAL_DEV_URL, MOBILE_ID, TEST_WEBHOOK_ENABLED,
                      WEBHOOK_VERIFY_TOKEN)
 from message_processor import DEBUG_REPLY_PREFIX, MessageProcessor, StillHandling
+from webhook import read_webhook
+
+# Meta's webhook POSTs are a few KB; anything far larger is refused (413) before the signature check reads it.
+WEBHOOK_MAX_BYTES = 1024 * 1024
 
 app = Flask(__name__)
+app.config['MAX_CONTENT_LENGTH'] = WEBHOOK_MAX_BYTES
 
 # Meta signs every webhook POST with the app secret: X-Hub-Signature-256 = 'sha256=' + HMAC-SHA256(body).
 SIGNATURE_HEADER = 'X-Hub-Signature-256'
@@ -37,18 +42,19 @@ def test_message_processor() -> MessageProcessor:
         return build_test_message_processor()
 
 
-def addressed_only_to_this_bot(data: dict) -> bool:
-    """Whether every change of a webhook POST is for this bot's number. The webhook is shared with another app, whose
-    users' messages must never leave production."""
-    changes = [change for entry in data.get('entry', []) for change in entry.get('changes', [])]
-    return bool(changes) and all(
-        change.get('value', {}).get('metadata', {}).get('phone_number_id') == MOBILE_ID for change in changes)
+def only_about_debug_senders(data: dict) -> bool:
+    """Whether a webhook POST may go to the developer's machine: every change is for this bot's number (the webhook
+    is shared with another app), and every message comes from, and every status goes to, one of DEBUG_CHAT_IDS.
+    Other users' messages never leave production."""
+    messages, statuses, others = read_webhook(data, MOBILE_ID)
+    people = [message['from'] for message, _ in messages] + [status.get('recipient_id') for status in statuses]
+    return not others and bool(people) and all(person in DEBUG_CHAT_IDS for person in people)
 
 
 def forward_to_local_dev(req) -> None:
     """Best effort: copies a signed webhook to the developer's machine and logs how it went; production answers Meta
-    whatever happens here. The caller checks that LOCAL_DEV_URL is set and that the POST is for this bot only. The
-    log lines leave the URL out: it reaches the developer's machine."""
+    whatever happens here. The caller checks that LOCAL_DEV_URL is set and that the POST is only about debug senders.
+    The log lines leave the URL out: it reaches the developer's machine."""
     local_dev_url = f'{LOCAL_DEV_URL}/test/webhook'
     headers = {'Content-Type': 'application/json', SIGNATURE_HEADER: req.headers.get(SIGNATURE_HEADER, '')}
     try:
@@ -99,7 +105,7 @@ def webhook():
     # The route takes GET and POST only, so this is a POST.
     require_valid_signature(request)
     data = request.json
-    if IS_TESTING and LOCAL_DEV_URL and addressed_only_to_this_bot(data):
+    if IS_TESTING and LOCAL_DEV_URL and only_about_debug_senders(data):
         forward_to_local_dev(request)
     result = message_processor.process_webhook_post_request(data)
     return jsonify(result)

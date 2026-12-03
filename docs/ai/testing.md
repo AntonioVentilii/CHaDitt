@@ -36,8 +36,9 @@ request says what was checked.
 - **Pure logic or prompts:** call the function from a Python shell with the real OpenAI key in `.env`
   (as PR #12 did for language detection and a correction).
 - **The webhook flow:** run `flask run`, expose it with `scripts/start_ngrok.sh`, then turn on testing
-  mode with `scripts/turn_on_testing.sh` (asks for the ngrok URL; production then forwards every
-  webhook for this bot's number to `/test/webhook` here, with Meta's signature; the other app's never
+  mode with `scripts/turn_on_testing.sh` (asks for the ngrok URL; production then forwards to
+  `/test/webhook` here, with Meta's signature, only the webhooks for this bot's number whose every
+  message and status is about a sender in `DEBUG_CHAT_IDS`; other users' and the other app's never
   leave production). The local `.env` needs the same
   `APP_SECRET` as production and `TEST_WEBHOOK_ENABLED=true`, or the route answers 404 or 401.
   Only senders in `DEBUG_CHAT_IDS` are answered, and everything the bot sends them starts with

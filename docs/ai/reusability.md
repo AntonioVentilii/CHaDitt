@@ -79,11 +79,11 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `process_message(message, wa_id)`       | 75   | Handles one message once: filters, the retry guard, then `dispatch`; False while another thread still handles it |
 | `StillHandling`                         | 34   | Raised when a message of the POST is still running elsewhere: the route answers 503 |
 | `dispatch(message, wa_id)`              | 103   | Hands a message, by type, to its `process_*` method             |
-| `transcribe(media_id)`                  | 154  | Download, convert to mp3, transcribe; a failure names its stage |
-| `send_translation_menu(...)`            | 188  | Asks which language to translate into, keeping the transcription |
+| `transcribe(media_id)`                  | 159  | Download, convert to mp3, transcribe; a failure names its stage |
+| `send_translation_menu(...)`            | 193  | Asks which language to translate into, keeping the transcription |
 | `reply_with(to, reply_to, language, key)` | 118   | Replies with one message of `translations.py` |
 | `answer_context_not_found(...)`         | 122   | Logs and answers a reply whose transcription and voice note are gone |
-| `send_failure(...)`                     | 264  | Best-effort "something went wrong" in the sender's language |
+| `send_failure(...)`                     | 269  | Best-effort "something went wrong" in the sender's language |
 
 ## Constants
 
@@ -99,8 +99,8 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `DEBUG_REPLY_PREFIX`                         | `message_processor.py:26`              | Starts every reply on the test route      |
 | `ACTIONS`                                    | `actions.py:14`                        | The reply buttons, in order               |
 | `REPLY_ID_SEPARATOR`                         | `actions.py:15`                        | Between the parts of a button or row id   |
-| `SIGNATURE_HEADER`, `SIGNATURE_PREFIX`       | `app.py:16`                            | Meta's webhook signature header           |
-| `LOCAL_DEV_TIMEOUT_SECONDS`                  | `app.py:18`                            | How long a forward to the developer's machine may take |
+| `SIGNATURE_HEADER`, `SIGNATURE_PREFIX`       | `app.py:21`                            | Meta's webhook signature header           |
+| `LOCAL_DEV_TIMEOUT_SECONDS`                  | `app.py:23`                            | How long a forward to the developer's machine may take |
 | `DEFAULT_LANGUAGE`                           | `translations.py:128`                  | `it`                                      |
 | `LANGUAGES`                                  | `translations.py:137`                  | Every supported language, in menu order: its English `name` (for prompts) and its `label` (how it names itself, with a flag) |
 | `COUNTRY_CALLING_CODE_LANGUAGES`             | `translations.py:151`                  | Calling code to language                  |

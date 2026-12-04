@@ -2,7 +2,8 @@ import os
 
 from dotenv import load_dotenv
 
-# Every environment variable the app reads is read here, once; `.env.template` lists them for a local run.
+# Every environment variable the app reads is read here, once, but OPENAI_API_KEY, which the OpenAI client reads
+# itself; `.env.template` lists them all for a local run.
 load_dotenv()
 
 TRUE_VALUES = ['true', '1', 't', 'y', 'yes']

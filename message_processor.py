@@ -1,10 +1,10 @@
 import time
 
-from actions import action_title, needs_target, parse_reply_id, run_action
+from actions import ACTIONS, action_title, needs_target, owned_media_id, parse_reply_id, run_action
 from configs import MOBILE_ID
-from limits import ALLOWED, LIMITED, VOICE_NOTE_MAX_MINUTES, RateLimit, VoiceNoteTooLong
+from limits import ALLOWED, LIMITED, RUNNING_PER_SENDER_MAX, VOICE_NOTE_MAX_MINUTES, RateLimit, VoiceNoteTooLong
 from logs import describe, log_outcome, log_statuses, masked, short_id
-from memory import CLAIMED, FINISHED, Once, Recent
+from memory import CLAIMED, FINISHED, Once, Recent, RunningLimit
 from stages import CONVERT, MEASURE, REPLY, StageError, stage
 from text_format import titled
 from transcription import transcribe_voice_note
@@ -51,6 +51,7 @@ class MessageProcessor(TextHandlers):
         self.transcriptions = Recent(TRANSCRIPTIONS_KEPT)
         self.handled_messages = Once(HANDLED_MESSAGES_KEPT)
         self.rate_limit = RateLimit()
+        self.running_per_sender = RunningLimit(RUNNING_PER_SENDER_MAX)
 
     def set_user_language(self, user_id: str, language: str):
         self.user_to_language.set(user_id, language)
@@ -91,6 +92,11 @@ class MessageProcessor(TextHandlers):
         if claim != CLAIMED:
             log_outcome(message['type'], message, f'already {claim}', time.monotonic())
             return claim == FINISHED
+        if not self.running_per_sender.enter(wa_id):
+            # The sender has as many messages running as allowed: Meta brings this one back after the 503.
+            self.handled_messages.release(message['id'])
+            log_outcome(message['type'], message, 'sender busy', time.monotonic())
+            return False
         try:
             if self.within_rate_limit(message, wa_id):
                 self.whatsapp.mark_as_read(message['id'])
@@ -98,6 +104,8 @@ class MessageProcessor(TextHandlers):
         except Exception:
             self.handled_messages.release(message['id'])
             raise
+        finally:
+            self.running_per_sender.leave(wa_id)
         self.handled_messages.finish(message['id'])
         return True
 
@@ -122,8 +130,8 @@ class MessageProcessor(TextHandlers):
             self.process_audio(message, wa_id)
         elif message_type == 'interactive' and message['interactive'].get('type') in ('button_reply', 'list_reply'):
             interactive = message['interactive']
-            action, target, media_id = parse_reply_id(interactive[interactive['type']]['id'])
-            self.process_action(message, wa_id, action, media_id, target)
+            action, target, signed = parse_reply_id(interactive[interactive['type']]['id'])
+            self.process_action(message, wa_id, action, owned_media_id(message['from'], signed), target)
         elif message_type == 'text':
             self.process_text(message, wa_id)
         else:
@@ -176,8 +184,8 @@ class MessageProcessor(TextHandlers):
                 return
             self.set_user_transcription(wa_id, message_id, transcription, message_id)
             with stage(REPLY):
-                answer_ids = self.whatsapp.send_transcription(recipient_id, transcription,
-                                                              message_id, language, media_id)
+                answer_ids, whole = self.whatsapp.send_transcription(recipient_id, transcription,
+                                                                     message_id, language, media_id)
         except VoiceNoteTooLong as e:
             self.answer_too_long('audio', message, language, started, e)
             return
@@ -190,8 +198,9 @@ class MessageProcessor(TextHandlers):
             raise
         for answer_id in answer_ids:
             self.set_user_transcription(wa_id, answer_id, transcription, answer_ids[0])
-        self.whatsapp.send_reaction(recipient_id, message_id, DONE_REACTION)
-        log_outcome('audio', message, 'ok', started,
+        # A reply cut short is not raised (a retry would send it again from the start), but it is not ✅ either.
+        self.whatsapp.send_reaction(recipient_id, message_id, DONE_REACTION if whole else FAILED_REACTION)
+        log_outcome('audio', message, 'ok' if whole else 'sent in part', started,
                     f'{len(transcription)} chars, reply {short_id(answer_ids[-1])}')
 
     def transcribe(self, media_id: str) -> str:
@@ -233,6 +242,9 @@ class MessageProcessor(TextHandlers):
         message_id = message['id']
         language = self.get_user_language(wa_id)
         started = time.monotonic()
+        if action not in ACTIONS:  # an id the bot never sent: stop before downloading or paying for anything
+            log_outcome(action, message, 'unknown action', started)
+            return
         context_id = message_context_id(message)
         transcription, transcription_message_id = self.get_user_transcription(wa_id, context_id)
         if not transcription and not (media_id and context_id):

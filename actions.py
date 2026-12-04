@@ -1,3 +1,7 @@
+import hashlib
+import hmac
+
+from configs import APP_SECRET
 from openai_wrapper.chat import correct_text, summarize_text, translate_text
 from text_format import bold
 from translations import DEFAULT_LANGUAGE, LANGUAGES, get_localized_message, language_name
@@ -6,15 +10,14 @@ from translations import DEFAULT_LANGUAGE, LANGUAGES, get_localized_message, lan
 # the default language is the one asked for.
 FALLBACK_TRANSLATION_LANGUAGE = 'en'
 
-# What a transcription can be turned into, in the order of its buttons. The button id is '<action>:<media id>',
-# with the WhatsApp id of the voice note, its title is the '<action>_button' message and the answer starts with the
-# '<action>_header' message. A typed reply of 1, 2 or 3 to a transcription picks the same action.
-# Translate opens a menu of languages; a row's id is 'translate:<iso code>:<media id>'.
-# Transcriptions live in memory only: when a restart wiped the one a button points to, the voice note is downloaded
-# from WhatsApp again and transcribed again, for as long as Meta keeps it.
 # The one action that needs a target language, asked for with a menu.
 TRANSLATE = 'translate'
-# Each action's OpenAI call, in the order of the buttons; every one takes the text and the target language.
+# What a transcription can be turned into: each action's OpenAI call, in the order of its buttons, every one taking
+# the text and the target language. A button's title is the '<action>_button' message, its answer starts with the
+# '<action>_header' message, and a typed reply of 1, 2 or 3 to a transcription picks the same action. Its id
+# (build_reply_id) carries the voice note's media id, signed for its sender (signed_media_id): when a restart wiped
+# the transcription a button points to, the voice note is downloaded and transcribed again, for as long as Meta
+# keeps it.
 ACTION_FUNCTIONS = {
     'correct': lambda text, _target: correct_text(text),
     'summarize': lambda text, _target: summarize_text(text),
@@ -22,6 +25,27 @@ ACTION_FUNCTIONS = {
 }
 ACTIONS = tuple(ACTION_FUNCTIONS)
 REPLY_ID_SEPARATOR = ':'
+# How many parts a translation menu row's id has: 'translate', the iso code, the media id.
+MENU_ROW_ID_PARTS = 3
+# A media id in a reply id carries a tag that binds it to the sender it was sent to: '<media id>.<tag>'.
+MEDIA_TAG_SEPARATOR = '.'
+MEDIA_TAG_LENGTH = 16
+
+
+def media_tag(owner: str, media_id: str) -> str:
+    return hmac.new(APP_SECRET.encode(), f'{owner}:{media_id}'.encode(), hashlib.sha256).hexdigest()[:MEDIA_TAG_LENGTH]
+
+
+def signed_media_id(owner: str, media_id: str) -> str:
+    """The media id as a reply id sent to `owner` carries it; '' stays '' (a menu with no voice note behind it)."""
+    return f'{media_id}{MEDIA_TAG_SEPARATOR}{media_tag(owner, media_id)}' if media_id else ''
+
+
+def owned_media_id(owner: str, signed: str) -> str:
+    """The media id a reply id carries when it was signed for `owner`, else '': a forged id, another sender's, or one
+    sent before ids were signed. Without it a button can still use a transcription in memory, never download one."""
+    media_id, _, tag = signed.partition(MEDIA_TAG_SEPARATOR)
+    return media_id if tag and hmac.compare_digest(tag, media_tag(owner, media_id)) else ''
 
 
 def build_reply_id(action: str, media_id: str, target: str | None = None) -> str:
@@ -36,7 +60,7 @@ def parse_reply_id(reply_id: str) -> tuple[str, str | None, str]:
     but for a row of the translation menu, the media id is '' on buttons sent before it was added."""
     parts = reply_id.split(REPLY_ID_SEPARATOR)
     media_id = parts[-1] if len(parts) > 1 else ''
-    target = parts[1] if len(parts) == 3 and parts[1] in LANGUAGES else None
+    target = parts[1] if len(parts) == MENU_ROW_ID_PARTS and parts[1] in LANGUAGES else None
     return parts[0], target, media_id
 
 

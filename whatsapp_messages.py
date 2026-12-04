@@ -1,7 +1,7 @@
 from whatsapp_wrapper import WhatsAppAPI
 from whatsapp_wrapper.message_object import MessageObject
 
-from actions import ACTIONS, TRANSLATE, build_reply_id
+from actions import ACTIONS, TRANSLATE, build_reply_id, signed_media_id
 from configs import GRAPH_API_TOKEN, MOBILE_ID
 from text_format import bold, titled
 from translations import LANGUAGES, get_localized_message
@@ -103,7 +103,7 @@ class WhatsApp:
             'type': 'button',
             'body': {'text': body},
             'action': {'buttons': [
-                {'type': 'reply', 'reply': {'id': build_reply_id(action, media_id),
+                {'type': 'reply', 'reply': {'id': build_reply_id(action, signed_media_id(to, media_id)),
                                             'title': get_localized_message(language, f'{action}_button')}}
                 for action in ACTIONS
             ]},
@@ -118,7 +118,7 @@ class WhatsApp:
                 'button': get_localized_message(language, 'translate_menu_button')[:BUTTON_TITLE_MAX_CHARS],
                 'sections': [{
                     'title': get_localized_message(language, 'translate_menu_section')[:LIST_ROW_TITLE_MAX_CHARS],
-                    'rows': [{'id': build_reply_id(TRANSLATE, media_id, iso),
+                    'rows': [{'id': build_reply_id(TRANSLATE, signed_media_id(to, media_id), iso),
                               'title': option.label[:LIST_ROW_TITLE_MAX_CHARS]}
                              for iso, option in LANGUAGES.items()],
                 }],
@@ -126,13 +126,13 @@ class WhatsApp:
         })
 
     def send_transcription(self, to: str, transcription: str, reply_to: str, language: str,
-                           media_id: str) -> list[str]:
-        """Sends the transcription with the action buttons and returns the ids a reply can point to, the message
-        that shows the transcription first."""
+                           media_id: str) -> tuple[list[str], bool]:
+        """Sends the transcription with the action buttons. Returns the ids a reply can point to, the message that
+        shows the transcription first, and whether all of it went out (False: a later piece or the buttons failed)."""
         header = get_localized_message(language, 'header')
         text = titled(bold(header), transcription)
         if len(self.prefixed(text)) <= BUTTONS_BODY_MAX_CHARS:
-            return [self.send_buttons(to, text, reply_to, language, media_id)]
+            return [self.send_buttons(to, text, reply_to, language, media_id)], True
         # Once a piece is out, a failure is not raised: Meta's retry would send the whole transcription again.
         ids = []
         try:
@@ -143,4 +143,5 @@ class WhatsApp:
             if not ids:
                 raise
             print(f"Sent the transcription in part, up to {short_id(ids[-1])}: {describe(e)}")
-        return ids
+            return ids, False
+        return ids, True

@@ -7,7 +7,7 @@ import actions
 from actions import (ACTIONS, FALLBACK_TRANSLATION_LANGUAGE, TRANSLATE, action_from_typed_choice, action_title,
                      build_reply_id, needs_target, parse_reply_id, run_action, translation_languages)
 from configs import env_flag, required
-from logs import log_outcome, masked, short_id
+from logs import log_outcome, log_statuses, masked, short_id
 from translations import DEFAULT_LANGUAGE, LANGUAGES, get_localized_message, language_for_wa_id
 from text_format import bold, titled
 from webhook import message_context_id
@@ -61,6 +61,21 @@ class ParseReplyIdTest(unittest.TestCase):
     def test_reads_back_what_build_reply_id_wrote(self):
         self.assertEqual(parse_reply_id(build_reply_id('correct', 'media1')), ('correct', None, 'media1'))
         self.assertEqual(parse_reply_id(build_reply_id('translate', 'media1', 'fr')), ('translate', 'fr', 'media1'))
+
+
+class SignedMediaIdTest(unittest.TestCase):
+    def test_a_media_id_is_used_only_by_the_sender_it_was_sent_to(self):
+        signed = actions.signed_media_id('39123', 'media1')
+        self.assertEqual(actions.owned_media_id('39123', signed), 'media1')
+        self.assertEqual(actions.owned_media_id('39999', signed), '')
+
+    def test_an_unsigned_or_forged_media_id_is_not_used(self):
+        self.assertEqual(actions.owned_media_id('39123', 'media1'), '')
+        self.assertEqual(actions.owned_media_id('39123', 'media1.0000000000000000'), '')
+
+    def test_a_signed_id_still_parses(self):
+        signed = actions.signed_media_id('39123', 'media1')
+        self.assertEqual(parse_reply_id(build_reply_id('translate', signed, 'fr')), ('translate', 'fr', signed))
 
 
 class ActionsTest(unittest.TestCase):
@@ -147,6 +162,16 @@ class LogMaskingTest(unittest.TestCase):
         self.assertEqual(short_id('wamid.ABCDEFGHIJKL'), '…EFGHIJKL')
         self.assertEqual(masked(''), '?')
         self.assertEqual(short_id(None), '?')
+
+    def test_a_status_line_lists_meta_s_errors(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            errors = [{'code': 131047, 'title': 'Re-engagement'}, {'code': 131026, 'title': 'Undeliverable'}]
+            log_statuses([{'status': 'failed', 'id': 'wamid.ABCDEFGHIJKL', 'errors': errors},
+                          {'status': 'read', 'id': 'wamid.ABCDEFGHIJKL'}])
+        self.assertEqual(out.getvalue().splitlines(),
+                         ['[status] failed …EFGHIJKL 131047 Re-engagement; 131026 Undeliverable',
+                          '[status] read …EFGHIJKL'])
 
     def test_an_outcome_line_keeps_the_text_out(self):
         message = {'from': '393331234567', 'id': 'wamid.ABCDEFGHIJKL', 'text': {'body': 'segreto'}}

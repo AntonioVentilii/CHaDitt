@@ -40,12 +40,12 @@ app.py ─┬─▶ configs.py, webhook.py
                                   │                           logs.py, text_format.py, whatsapp_errors.py
                                   ├─▶ actions.py ─▶ translations.py, text_format.py, openai_wrapper.chat
                                   ├─▶ text_format.py
-                                  ├─▶ text_handlers.py ─▶ actions.py, logs.py, translations.py, openai_wrapper.language
+                                  ├─▶ text_handlers.py ─▶ actions.py, logs.py, translations.py, webhook.py,
+                                  │                       openai_wrapper.language ─▶ openai_wrapper.{client,models,prompts,chat}
                                   ├─▶ logs.py, memory.py, webhook.py, limits.py
-                                  ├─▶ transcription.py ─▶ limits.py, stages.py, openai_wrapper.audio
+                                  ├─▶ transcription.py ─▶ limits.py, stages.py, whatsapp_messages.py, openai_wrapper.audio
                                   ├─▶ stages.py
-                                  ├─▶ configs.py, translations.py, whatsapp_errors.py
-                                  └─▶ openai_wrapper.language ─▶ openai_wrapper.{client,models,prompts,chat}
+                                  └─▶ configs.py, translations.py, whatsapp_errors.py
 ```
 
 - `translations.py`, `configs.py`, `logs.py`, `memory.py`, `limits.py`, `stages.py`, `text_format.py`,

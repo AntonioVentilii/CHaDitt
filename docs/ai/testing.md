@@ -36,8 +36,8 @@ python -m unittest discover -s tests -t .
 A change to how messages are handled is checked with a real message before it merges, and the pull
 request says what was checked.
 
-- **Pure logic or prompts:** call the function from a Python shell with the real OpenAI key in `.env`
-  (as PR #12 did for language detection and a correction).
+- **Pure logic or prompts:** call the function from a Python shell with the real OpenAI key exported, or
+  `import configs` first so it loads `.env` (as PR #12 did for language detection and a correction).
 - **The webhook flow:** run `flask run`, expose it with `scripts/start_ngrok.sh`, then turn on testing
   mode with `scripts/turn_on_testing.sh` (asks for the ngrok URL; production then forwards to
   `/test/webhook` here, with Meta's signature, only the webhooks for this bot's number whose every

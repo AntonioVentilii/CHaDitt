@@ -52,7 +52,7 @@ The last line regenerates the lock after a change to [`requirements.in`](./requi
 | Path                                      | What it holds                                                       |
 | ----------------------------------------- | ------------------------------------------------------------------- |
 | [`app.py`](./app.py)                      | Flask routes: verification, webhook, test webhook, local forwarding |
-| [`configs.py`](./configs.py)              | Every environment variable, read once                               |
+| [`configs.py`](./configs.py)              | Every environment variable but `OPENAI_API_KEY`, read once          |
 | [`message_processor.py`](./message_processor.py) | What a webhook triggers: routing, voice notes, buttons, state |
 | [`text_handlers.py`](./text_handlers.py)  | What a text triggers: a typed choice of action, a language request (mixed into `MessageProcessor`) |
 | [`whatsapp_messages.py`](./whatsapp_messages.py) | Everything the bot sends to WhatsApp, and WhatsApp's limits |

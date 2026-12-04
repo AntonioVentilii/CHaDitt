@@ -43,11 +43,11 @@ end are in the code but must not be copied.
   ([`whatsapp_messages.py:91`](../../whatsapp_messages.py)), which wraps an `interactive` dict in
   `MessageObject(...).base_data` and posts it with the wrapper's public `post_request`:
   `send_buttons` ([`whatsapp_messages.py:100`](../../whatsapp_messages.py)),
-  `send_language_menu` ([`whatsapp_messages.py:112`](../../whatsapp_messages.py)). Titles are cut to
-  the WhatsApp limits with the named constants.
+  `send_language_menu` ([`whatsapp_messages.py:112`](../../whatsapp_messages.py)). Every title is
+  checked against the named limits by `tests/test_translations.py`; the menu's are also cut at send time.
 - A button id encodes what is needed to act without memory: `'<action>:<media id>'`, and for a menu
-  row `'translate:<iso>:<media id>'`. `build_reply_id` ([`actions.py:50`](../../actions.py)) writes
-  both and `parse_reply_id` ([`actions.py:57`](../../actions.py)) reads them back; never format an
+  row `'translate:<iso>:<media id>'`. `build_reply_id` ([`actions.py:51`](../../actions.py)) writes
+  both and `parse_reply_id` ([`actions.py:58`](../../actions.py)) reads them back; never format an
   id by hand. The media id is signed for the sender it is sent to (`signed_media_id`), and a tap uses it
   only when the signature matches its sender (`owned_media_id`): a forged or another sender's id can
   read a transcription still in memory, never download a voice note.
@@ -56,7 +56,7 @@ end are in the code but must not be copied.
   split text and `send_interactive` to the body, so it comes before the transcription's header and on
   the buttons and the menu too. It is empty in production and `*DEBUG*: ` on the test route.
 - The test route has its own `MessageProcessor`, built on first use by `test_message_processor`
-  ([`app.py:41`](../../app.py)) with a reply prefix and `DEBUG_CHAT_IDS` as its only senders. A
+  ([`app.py:42`](../../app.py)) with a reply prefix and `DEBUG_CHAT_IDS` as its only senders. A
   difference between the two routes is a setting of the processor, never a flag passed down the calls.
 
 ## Progress feedback

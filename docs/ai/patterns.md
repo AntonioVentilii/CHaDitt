@@ -75,7 +75,7 @@ through `get_/set_user_language` and `get_/set_user_transcription`. Transcriptio
 keyed by the id of every message a reply can point to (the transcription, the buttons, the menu), and
 by the voice note's own id as soon as it is transcribed, so Meta's retry of a failed reply reuses it.
 When a lookup misses, the voice note is downloaded and transcribed again (`transcribe_again`,
-[`message_processor.py:208`](../../message_processor.py)); only when WhatsApp no longer has it
+[`message_processor.py:209`](../../message_processor.py)); only when WhatsApp no longer has it
 (`MediaGone`: Graph answers 400 or 404 for its media id) is the user asked to send it again, and any
 other download failure is `action_failed`, since a second tap may work. No database, no files.
 
@@ -83,7 +83,7 @@ other download failure is `action_failed`, since a second tap may work. No datab
 
 - Side calls are best effort: `send_reaction`, `mark_as_read`
   ([`whatsapp_messages.py:73`](../../whatsapp_messages.py)) and `send_failure`
-  ([`message_processor.py:273`](../../message_processor.py)) catch `WHATSAPP_ERRORS`, print and carry
+  ([`message_processor.py:277`](../../message_processor.py)) catch `WHATSAPP_ERRORS`, print and carry
   on. A bug (any other exception) still raises.
 - WhatsApp errors keep Meta's answer through `raise_with_meta_error`
   ([`whatsapp_errors.py:27`](../../whatsapp_errors.py)), which raises `MetaError`.
@@ -98,8 +98,11 @@ other download failure is `action_failed`, since a second tap may work. No datab
 - A failure in a button's action reacts ❌ and tells the user with `action_failed`, then returns. An
   empty answer from the model is such a failure (`run_action` raises), never a bare title.
 - Once part of a reply is out, its failure is not raised: Meta's retry would send it again. A long
-  transcription whose buttons fail keeps the text it sent (`send_transcription`, through `send_text`'s
-  `sent`); a typed 1, 2 or 3 still works on it.
+  transcription whose later piece or buttons fail keeps what it sent (`send_transcription`, through
+  `send_text`'s `sent`, says it is not whole): the voice note gets ❌, not ✅, the outcome is
+  `sent in part`, and a typed 1, 2 or 3 still works on what was sent.
+- A tap whose action the bot never sent is dropped (`unknown action`) before anything is downloaded
+  or paid for.
 - An empty transcription gets ❌ and `empty_transcription`; a language answer with no code raises
   `NoLanguageCode` and gets `action_failed`.
 - A voice note that fails at `MEASURE` or `CONVERT` gets ❌ and `action_failed` instead of a raise: the

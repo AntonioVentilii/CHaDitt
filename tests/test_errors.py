@@ -70,7 +70,7 @@ class TranscribeTest(unittest.TestCase):
     def test_a_retry_after_a_failed_reply_reuses_the_transcription(self):
         processor = mp.MessageProcessor()
         processor.whatsapp = mock.Mock()
-        processor.whatsapp.send_transcription.side_effect = [MetaError('refused'), ['wamid.T']]
+        processor.whatsapp.send_transcription.side_effect = [MetaError('refused'), (['wamid.T'], True)]
         message = {'id': 'wamid.1', 'from': '39123', 'type': 'audio', 'audio': {'id': 'media1'}}
         with mock.patch.object(processor, 'transcribe', return_value='ciao') as transcribe:
             with self.assertRaises(StageError):

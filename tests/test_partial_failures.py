@@ -47,8 +47,32 @@ class PartlySentTranscriptionTest(unittest.TestCase):
     def test_failed_buttons_after_the_text_are_not_raised(self):
         self.whatsapp.wa.send_text.return_value = sent('wamid.T')
         self.whatsapp.wa.post_request.side_effect = MetaError('Meta answered 500', 500)
-        ids = self.whatsapp.send_transcription('39123', 'x' * 2000, 'wamid.1', 'it', 'media1')
-        self.assertEqual(ids, ['wamid.T'])
+        ids, whole = self.whatsapp.send_transcription('39123', 'x' * 2000, 'wamid.1', 'it', 'media1')
+        self.assertEqual((ids, whole), (['wamid.T'], False))
+
+    def test_a_later_piece_that_fails_is_reported_not_raised(self):
+        self.whatsapp.wa.send_text.side_effect = [sent('wamid.T1'), MetaError('Meta answered 500', 500)]
+        ids, whole = self.whatsapp.send_transcription('39123', 'x' * 10500, 'wamid.1', 'it', 'media1')
+        self.assertEqual((ids, whole), (['wamid.T1'], False))
+        self.whatsapp.wa.post_request.assert_not_called()
+
+    def test_a_transcription_cut_short_is_marked_failed_not_done(self):
+        processor = mp.MessageProcessor()
+        processor.whatsapp = mock.Mock()
+        processor.whatsapp.send_transcription.return_value = (['wamid.T1'], False)
+        with mock.patch.object(processor, 'transcribe', return_value='ciao'):
+            processor.process_audio(AUDIO, '39123')
+        processor.whatsapp.send_reaction.assert_called_with('39123', 'wamid.1', mp.FAILED_REACTION)
+        self.assertEqual(processor.get_user_transcription('39123', 'wamid.T1'), ('ciao', 'wamid.T1'))
+
+    def test_an_action_the_bot_never_sent_is_stopped_before_any_cost(self):
+        processor = mp.MessageProcessor()
+        processor.whatsapp = mock.Mock()
+        tap = {'id': 'wamid.B', 'from': '39123', 'type': 'interactive', 'context': {'id': 'wamid.T'}}
+        with mock.patch.object(processor, 'transcribe') as transcribe:
+            processor.process_action(tap, '39123', 'dance', 'media1')
+        transcribe.assert_not_called()
+        processor.whatsapp.send_reaction.assert_not_called()
 
     def test_a_failure_before_anything_went_out_is_raised(self):
         self.whatsapp.wa.send_text.side_effect = requests.ConnectionError('down')

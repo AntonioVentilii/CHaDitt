@@ -126,13 +126,13 @@ class WhatsApp:
         })
 
     def send_transcription(self, to: str, transcription: str, reply_to: str, language: str,
-                           media_id: str) -> list[str]:
-        """Sends the transcription with the action buttons and returns the ids a reply can point to, the message
-        that shows the transcription first."""
+                           media_id: str) -> tuple[list[str], bool]:
+        """Sends the transcription with the action buttons. Returns the ids a reply can point to, the message that
+        shows the transcription first, and whether all of it went out (False: a later piece or the buttons failed)."""
         header = get_localized_message(language, 'header')
         text = titled(bold(header), transcription)
         if len(self.prefixed(text)) <= BUTTONS_BODY_MAX_CHARS:
-            return [self.send_buttons(to, text, reply_to, language, media_id)]
+            return [self.send_buttons(to, text, reply_to, language, media_id)], True
         # Once a piece is out, a failure is not raised: Meta's retry would send the whole transcription again.
         ids = []
         try:
@@ -143,4 +143,5 @@ class WhatsApp:
             if not ids:
                 raise
             print(f"Sent the transcription in part, up to {short_id(ids[-1])}: {describe(e)}")
-        return ids
+            return ids, False
+        return ids, True

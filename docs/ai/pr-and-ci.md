@@ -36,7 +36,8 @@ No AI attribution lines. No line starts with `Test:` or `Fix:`.
 
 One workflow, [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml), on every pull request
 and on pushes to `main`. Heroku deploys `main` only after it is green, so a red job on `main` blocks
-production.
+production. Its token can only read the repository (`permissions: contents: read`): a job that needs
+more says so in its own `permissions`.
 
 Two jobs:
 

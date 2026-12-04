@@ -16,8 +16,8 @@ class TextHandlers:
     get_user_transcription, reply_with, send_failure, process_action) these methods use."""
 
     def process_text(self, message: dict, wa_id: str):
-        """A text in reply to a transcription picks an action, and so does a typed 1, 2 or 3 in reply to one this
-        process no longer remembers; any other text, quoting another message or none, asks for a language."""
+        """A text in reply to a transcription in memory, or a typed 1, 2 or 3 in reply to any message, is a choice of
+        action, answered with `choice_not_recognized` when it names none; any other text asks for a language."""
         context_id = message_context_id(message)
         if context_id and (action_from_typed_choice(message['text']['body'])
                            or self.get_user_transcription(wa_id, context_id)[0]):

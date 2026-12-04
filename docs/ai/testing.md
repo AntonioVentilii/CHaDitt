@@ -5,7 +5,7 @@ dependency), and CI runs them: `python -m unittest discover -s tests -t . -v`. `
 sets dummy credentials, so `app` imports without a `.env`. They cover the webhook signature check,
 the forwarding to a developer's machine in testing mode and the `/test/webhook` gate
 (`test_webhook_signature.py`), which errors are caught where (`test_errors.py`), the stages of a voice
-note (`test_stages.py`), how a webhook is read and a message handled once (`test_webhook.py`), what a
+note (`test_stages.py`), how a webhook is read, a text routed and a message handled once (`test_webhook.py`), what a
 reply does when it fails partway or comes back empty (`test_partial_failures.py`), the cost limits
 (`test_limits.py`), the languages and their messages (`test_translations.py`), the OpenAI client's
 limits and an empty answer (`test_openai_wrapper.py`), and the pure helpers (`test_helpers.py`: `split_text`, `parse_reply_id`,

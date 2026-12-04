@@ -126,7 +126,7 @@ other download failure is `action_failed`, since a second tap may work. No datab
 `print`, one line per outcome, through `log_outcome`
 ([`logs.py:13`](../../logs.py)):
 `[kind] …1234 …abcdef12 outcome 1.2s detail`. The kind is `audio`, `text`, `retranscribe`, an action
-name, `status`, or the message's type for a message filtered before its handler (`[reaction] … ignored`,
+name, `button` for a tap on an action the bot never sent, `status`, or the message's type for a message filtered before its handler (`[reaction] … ignored`,
 `[image] … unsupported`). A `received` line with no outcome line after it means a hang. Senders go through
 `masked`, message ids through `short_id`; message text never reaches the logs. On Heroku the lines
 end up in `heroku logs` and the Papertrail add-on.

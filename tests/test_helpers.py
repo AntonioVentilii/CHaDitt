@@ -128,7 +128,7 @@ class ActionFromTypedChoiceTest(unittest.TestCase):
             self.assertEqual(action_from_typed_choice(f' {number} '), action)
 
     def test_anything_else_picks_nothing(self):
-        for text in ('0', str(len(ACTIONS) + 1), 'one', '', '1.5'):
+        for text in ('0', str(len(ACTIONS) + 1), 'one', '', '1.5', '¹', '①'):
             self.assertIsNone(action_from_typed_choice(text), text)
 
 

@@ -94,6 +94,7 @@ def action_title(action: str, target: str | None, language: str) -> str:
 
 def action_from_typed_choice(text: str) -> str | None:
     choice = text.strip()
-    if choice.isdigit() and 1 <= int(choice) <= len(ACTIONS):
+    # isdecimal, not isdigit: a superscript or circled 1 is a digit that int() refuses.
+    if choice.isdecimal() and 1 <= int(choice) <= len(ACTIONS):
         return ACTIONS[int(choice) - 1]
     return None

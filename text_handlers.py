@@ -26,7 +26,7 @@ class TextHandlers:
             self.process_language_request(message, wa_id)
 
     def process_typed_choice(self, message: dict, wa_id: str):
-        """A typed 1, 2 or 3 in reply to a transcription runs that action, which logs the outcome."""
+        """A typed 1, 2 or 3 runs that action, which logs the outcome; any other text gets `choice_not_recognized`."""
         started = time.monotonic()
         log_outcome('text', message, 'received', started)
         action = action_from_typed_choice(message['text']['body'])

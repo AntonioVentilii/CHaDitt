@@ -50,9 +50,9 @@ def only_about_debug_senders(data: dict) -> bool:
     """Whether a webhook POST may go to the developer's machine: every change is for this bot's number (the webhook
     is shared with another app), and every message comes from, and every status goes to, one of DEBUG_CHAT_IDS.
     Other users' messages never leave production."""
-    messages, statuses, others = read_webhook(data, MOBILE_ID)
+    messages, statuses, others, no_number = read_webhook(data, MOBILE_ID)
     people = [message['from'] for message, _ in messages] + [status.get('recipient_id') for status in statuses]
-    return not others and bool(people) and all(person in DEBUG_CHAT_IDS for person in people)
+    return not others and not no_number and bool(people) and all(person in DEBUG_CHAT_IDS for person in people)
 
 
 def forward_to_local_dev(req: Request) -> None:

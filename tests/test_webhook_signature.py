@@ -133,6 +133,12 @@ class WebhookSignatureTest(WebhookTestCase):
     def test_another_users_message_is_not_forwarded(self):
         self.assert_not_forwarded(body(change(sender='39123')))
 
+    def test_a_message_with_no_phone_number_is_not_forwarded(self):
+        username = {'id': 'wamid.2', 'from_user_id': 'IT.123', 'type': 'text', 'text': {'body': 'ciao'}}
+        mixed = change()
+        mixed['messages'].append(username)
+        self.assert_not_forwarded(body(mixed))
+
     def test_a_status_for_another_user_is_not_forwarded(self):
         statuses = body({'metadata': {'phone_number_id': app.MOBILE_ID},
                          'statuses': [{'id': 'wamid.1', 'status': 'read', 'recipient_id': '39123'}]})

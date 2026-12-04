@@ -67,9 +67,11 @@ class MessageProcessor(TextHandlers):
         return self.transcriptions.get((user_id, message_id), ('', None))
 
     def process_webhook_post_request(self, data: dict) -> dict:
-        messages, statuses, others = read_webhook(data, MOBILE_ID)
+        messages, statuses, others, no_number = read_webhook(data, MOBILE_ID)
         if others:
             print(f"Ignoring {others} change(s) not addressed to this bot's phone number")
+        if no_number:
+            print(f"Ignoring {no_number} message(s) from a sender with no phone number (a WhatsApp username)")
         log_statuses(statuses)
         still_running = [message['id'] for message, wa_id in messages if not self.process_message(message, wa_id)]
         if still_running:

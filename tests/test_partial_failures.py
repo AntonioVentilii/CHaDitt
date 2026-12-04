@@ -69,10 +69,11 @@ class PartlySentTranscriptionTest(unittest.TestCase):
         processor = mp.MessageProcessor()
         processor.whatsapp = mock.Mock()
         tap = {'id': 'wamid.B', 'from': '39123', 'type': 'interactive', 'context': {'id': 'wamid.T'}}
-        with mock.patch.object(processor, 'transcribe') as transcribe:
-            processor.process_action(tap, '39123', 'dance', 'media1')
+        with mock.patch.object(processor, 'transcribe') as transcribe, mock.patch('builtins.print') as printed:
+            processor.process_action(tap, '39123', 'dance\n[audio] forged', 'media1')
         transcribe.assert_not_called()
         processor.whatsapp.send_reaction.assert_not_called()
+        self.assertNotIn('forged', printed.call_args.args[0])
 
     def test_a_failure_before_anything_went_out_is_raised(self):
         self.whatsapp.wa.send_text.side_effect = requests.ConnectionError('down')

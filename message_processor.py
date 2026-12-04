@@ -243,7 +243,7 @@ class MessageProcessor(TextHandlers):
         language = self.get_user_language(wa_id)
         started = time.monotonic()
         if action not in ACTIONS:  # an id the bot never sent: stop before downloading or paying for anything
-            log_outcome(action, message, 'unknown action', started)
+            log_outcome('button', message, 'unknown action', started)  # its name came from the sender: not logged
             return
         context_id = message_context_id(message)
         transcription, transcription_message_id = self.get_user_transcription(wa_id, context_id)

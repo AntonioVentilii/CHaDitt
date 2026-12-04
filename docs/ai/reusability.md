@@ -18,15 +18,15 @@ Everything shared that already exists. Search here before writing a helper, a co
 | Name                         | Line | What it does                                                                 |
 | ---------------------------- | ---- | ---------------------------------------------------------------------------- |
 | `ACTION_FUNCTIONS`           | 21   | Each action's OpenAI call, taking the text and the target language; `ACTIONS` is its keys |
-| `needs_target(action, target)` | 73 | Whether the action must first ask for a target language (the menu) |
+| `needs_target(action, target)` | 74 | Whether the action must first ask for a target language (the menu) |
 | `signed_media_id(owner, media_id)` | 39 | A media id with a tag that binds it to the sender a reply id is sent to |
 | `owned_media_id(owner, signed)` | 44 | The media id a tapped reply id carries if signed for its sender, else '' |
-| `build_reply_id(action, media_id, target)` | 51 | The id of a button, or of a translation menu row when `target` is given |
-| `parse_reply_id(reply_id)`   | 58   | `(action, target language, media id)` of a button or menu row id |
-| `translation_languages(iso)` | 67   | Language name to translate into, and the fallback when already in it |
-| `run_action(action, text, target)` | 78   | Runs an action's OpenAI call; an unknown name or an empty answer raises |
-| `action_title(action, target, language)` | 88 | The bold first line of an action's answer, with a translation's language |
-| `action_from_typed_choice(text)` | 94   | `1`, `2`, `3` typed in reply to a transcription, as an action |
+| `build_reply_id(action, media_id, target)` | 52 | The id of a button, or of a translation menu row when `target` is given |
+| `parse_reply_id(reply_id)`   | 59   | `(action, target language, media id)` of a button or menu row id |
+| `translation_languages(iso)` | 68   | Language name to translate into, and the fallback when already in it |
+| `run_action(action, text, target)` | 79   | Runs an action's OpenAI call; an unknown name or an empty answer raises |
+| `action_title(action, target, language)` | 89 | The bold first line of an action's answer, with a translation's language |
+| `action_from_typed_choice(text)` | 95   | `1`, `2`, `3` typed in reply to a transcription, as an action |
 
 ## Sending to WhatsApp (`whatsapp_messages.py`)
 

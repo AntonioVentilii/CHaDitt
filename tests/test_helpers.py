@@ -72,6 +72,7 @@ class SignedMediaIdTest(unittest.TestCase):
     def test_an_unsigned_or_forged_media_id_is_not_used(self):
         self.assertEqual(actions.owned_media_id('39123', 'media1'), '')
         self.assertEqual(actions.owned_media_id('39123', 'media1.0000000000000000'), '')
+        self.assertEqual(actions.owned_media_id('39123', 'media1.é'), '')
 
     def test_a_signed_id_still_parses(self):
         signed = actions.signed_media_id('39123', 'media1')

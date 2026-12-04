@@ -46,8 +46,8 @@ end are in the code but must not be copied.
   `send_language_menu` ([`whatsapp_messages.py:112`](../../whatsapp_messages.py)). Every title is
   checked against the named limits by `tests/test_translations.py`; the menu's are also cut at send time.
 - A button id encodes what is needed to act without memory: `'<action>:<media id>'`, and for a menu
-  row `'translate:<iso>:<media id>'`. `build_reply_id` ([`actions.py:51`](../../actions.py)) writes
-  both and `parse_reply_id` ([`actions.py:58`](../../actions.py)) reads them back; never format an
+  row `'translate:<iso>:<media id>'`. `build_reply_id` ([`actions.py:52`](../../actions.py)) writes
+  both and `parse_reply_id` ([`actions.py:59`](../../actions.py)) reads them back; never format an
   id by hand. The media id is signed for the sender it is sent to (`signed_media_id`), and a tap uses it
   only when the signature matches its sender (`owned_media_id`): a forged or another sender's id can
   read a transcription still in memory, never download a voice note.

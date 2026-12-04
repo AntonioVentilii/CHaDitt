@@ -45,7 +45,8 @@ def owned_media_id(owner: str, signed: str) -> str:
     """The media id a reply id carries when it was signed for `owner`, else '': a forged id, another sender's, or one
     sent before ids were signed. Without it a button can still use a transcription in memory, never download one."""
     media_id, _, tag = signed.partition(MEDIA_TAG_SEPARATOR)
-    return media_id if tag and hmac.compare_digest(tag, media_tag(owner, media_id)) else ''
+    # Bytes, not str: compare_digest raises on a str with a character outside ASCII, which a tapped id can carry.
+    return media_id if tag and hmac.compare_digest(tag.encode(), media_tag(owner, media_id).encode()) else ''
 
 
 def build_reply_id(action: str, media_id: str, target: str | None = None) -> str:

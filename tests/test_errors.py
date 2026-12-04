@@ -51,6 +51,28 @@ class LanguageDetectionFailureTest(unittest.TestCase):
         send_failure.assert_called_once_with('39123', 'wamid.1', 'it')
 
 
+
+class TextRoutingTest(unittest.TestCase):
+    def setUp(self):
+        self.processor = mp.MessageProcessor()
+
+    def route(self, body: str) -> str:
+        message = {'from': '39123', 'id': 'wamid.2', 'context': {'id': 'wamid.Q'}, 'text': {'body': body}}
+        with mock.patch.object(self.processor, 'process_typed_choice') as typed, \
+                mock.patch.object(self.processor, 'process_language_request') as language_request:
+            self.processor.process_text(message, '39123')
+        return 'choice' if typed.called else 'language' if language_request.called else 'none'
+
+    def test_a_language_request_quoting_another_message_is_a_language_request(self):
+        self.assertEqual(self.route('English please'), 'language')
+
+    def test_a_reply_to_a_transcription_in_memory_is_a_choice(self):
+        self.processor.set_user_transcription('39123', 'wamid.Q', 'ciao', 'wamid.Q')
+        self.assertEqual(self.route('English please'), 'choice')
+
+    def test_a_typed_number_is_a_choice_even_when_the_transcription_is_gone(self):
+        self.assertEqual(self.route('2'), 'choice')
+
 class TranscribeTest(unittest.TestCase):
     def test_the_audio_files_are_deleted_once_read(self):
         with tempfile.TemporaryDirectory() as folder:

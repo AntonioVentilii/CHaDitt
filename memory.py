@@ -1,5 +1,7 @@
 import threading
 from collections import OrderedDict
+from collections.abc import Hashable
+from typing import Any
 
 
 class Recent:
@@ -12,14 +14,14 @@ class Recent:
         self.items = OrderedDict()
         self.lock = threading.Lock()
 
-    def set(self, key, value):
+    def set(self, key: Hashable, value: Any):
         with self.lock:
             self.items[key] = value
             self.items.move_to_end(key)
             while len(self.items) > self.size:
                 self.items.popitem(last=False)
 
-    def get(self, key, default=None):
+    def get(self, key: Hashable, default: Any = None) -> Any:
         with self.lock:
             return self.items.get(key, default)
 
@@ -37,7 +39,7 @@ class Once:
         self.finished = Recent(size)
         self.lock = threading.Lock()
 
-    def claim(self, key) -> str:
+    def claim(self, key: Hashable) -> str:
         """CLAIMED for the one caller that may handle `key` now; else RUNNING or FINISHED."""
         with self.lock:
             if key in self.running:
@@ -47,12 +49,12 @@ class Once:
             self.running.add(key)
             return CLAIMED
 
-    def finish(self, key):
+    def finish(self, key: Hashable):
         with self.lock:
             self.running.discard(key)
             self.finished.set(key, True)
 
-    def release(self, key):
+    def release(self, key: Hashable):
         """Lets `key` go unhandled, so the next claim takes it again."""
         with self.lock:
             self.running.discard(key)
@@ -66,7 +68,7 @@ class RunningLimit:
         self.running = {}
         self.lock = threading.Lock()
 
-    def enter(self, key) -> bool:
+    def enter(self, key: Hashable) -> bool:
         """Takes one of `key`'s places: False when all `limit` are taken."""
         with self.lock:
             count = self.running.get(key, 0)
@@ -75,7 +77,7 @@ class RunningLimit:
             self.running[key] = count + 1
             return True
 
-    def leave(self, key):
+    def leave(self, key: Hashable):
         with self.lock:
             count = self.running.get(key, 0) - 1
             if count > 0:

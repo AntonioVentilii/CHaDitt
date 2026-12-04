@@ -24,7 +24,7 @@ class MediaGone(Exception):
 WHATSAPP_ERRORS = (MetaError, requests.RequestException)
 
 
-def raise_with_meta_error(_wa, response, _data):
+def raise_with_meta_error(_wa: object, response: requests.Response, _data: dict):
     """Error handler for WhatsAppAPI that keeps Meta's answer instead of only the status code."""
     raise MetaError(f"Meta answered {response.status_code}: {response.text[:META_ERROR_BODY_MAX_CHARS]}",
                     response.status_code)

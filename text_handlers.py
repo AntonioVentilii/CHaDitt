@@ -12,12 +12,15 @@ from webhook import message_context_id
 
 
 class TextHandlers:
-    """Mixed into MessageProcessor, whose state and replies (whatsapp, get_/set_user_language, reply_with,
-    send_failure, process_action) these methods use."""
+    """Mixed into MessageProcessor, whose state and replies (whatsapp, get_/set_user_language,
+    get_user_transcription, reply_with, send_failure, process_action) these methods use."""
 
     def process_text(self, message: dict, wa_id: str):
-        """A text in reply to a transcription picks an action; any other text asks for a language."""
-        if message_context_id(message):
+        """A text in reply to a transcription picks an action, and so does a typed 1, 2 or 3 in reply to one this
+        process no longer remembers; any other text, quoting another message or none, asks for a language."""
+        context_id = message_context_id(message)
+        if context_id and (action_from_typed_choice(message['text']['body'])
+                           or self.get_user_transcription(wa_id, context_id)[0]):
             self.process_typed_choice(message, wa_id)
         else:
             self.process_language_request(message, wa_id)

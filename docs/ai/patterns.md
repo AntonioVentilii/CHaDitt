@@ -23,9 +23,10 @@ end are in the code but must not be copied.
 - Each `process_*` method reads `recipient_id`, `message_id` and the sender's language at its top,
   starts a timer, and ends in one outcome log line. Example: `process_audio`
   ([`message_processor.py:166`](../../message_processor.py)). One exception, `process_typed_choice`
-  ([`text_handlers.py:25`](../../text_handlers.py)): a typed reply that names an action
+  ([`text_handlers.py:28`](../../text_handlers.py)): a typed reply that names an action
   leaves its outcome to `process_action`. `process_text` only routes a text: to
-  `process_typed_choice` when it replies to a transcription, else to `process_language_request`.
+  `process_typed_choice` when it replies to a transcription (one in memory, or any message when the text
+  is a 1, 2 or 3), else to `process_language_request`, quoting another message or not.
 - A title over a body (a transcription, an action's answer) is `titled(bold(...), body)` of
   [`text_format.py`](../../text_format.py); never write the markup by hand.
 - The route always answers `{'success': True}` when the handler returns. An exception becomes a 500,
@@ -50,7 +51,9 @@ end are in the code but must not be copied.
   both and `parse_reply_id` ([`actions.py:59`](../../actions.py)) reads them back; never format an
   id by hand. The media id is signed for the sender it is sent to (`signed_media_id`), and a tap uses it
   only when the signature matches its sender (`owned_media_id`): a forged or another sender's id can
-  read a transcription still in memory, never download a voice note.
+  read a transcription still in memory, never download a voice note. The signature is keyed with
+  `APP_SECRET`: rotating Meta's app secret leaves every button already sent unsigned, so after the next
+  restart those taps answer `context_not_found`.
 - Every text the bot sends starts with the `reply_prefix` of its `WhatsApp`
   ([`whatsapp_messages.py:46`](../../whatsapp_messages.py)): `send_text` adds it to every piece of a
   split text and `send_interactive` to the body, so it comes before the transcription's header and on
@@ -70,10 +73,12 @@ runs, ✅ when done, ❌ on failure (`*_REACTION` constants,
 On `MessageProcessor` ([`message_processor.py:38`](../../message_processor.py)): three capped,
 thread-safe maps of `memory.py`, the senders' chosen languages and the transcriptions (`Recent`) and
 the handled message ids (`Once`), plus the `RateLimit` of `limits.py`, which keeps each sender's last
-hour of messages for the most recent senders. Languages and transcriptions are read and written only
-through `get_/set_user_language` and `get_/set_user_transcription`. Transcriptions are
-keyed by the id of every message a reply can point to (the transcription, the buttons, the menu), and
-by the voice note's own id as soon as it is transcribed, so Meta's retry of a failed reply reuses it.
+hour of messages for the most recent senders, and `running_per_sender` (`RunningLimit` of `memory.py`),
+which lets at most `RUNNING_PER_SENDER_MAX` of one sender's messages run at once. Languages and
+transcriptions are read and written only through `get_/set_user_language` and
+`get_/set_user_transcription`. Transcriptions are keyed by the id of every message a reply can point
+to (the transcription, the buttons, the menu), and by the voice note's own id as soon as it is
+transcribed, so Meta's retry of a failed reply reuses it.
 When a lookup misses, the voice note is downloaded and transcribed again (`transcribe_again`,
 [`message_processor.py:209`](../../message_processor.py)); only when WhatsApp no longer has it
 (`MediaGone`: Graph answers 400 or 404 for its media id) is the user asked to send it again, and any
@@ -82,7 +87,7 @@ other download failure is `action_failed`, since a second tap may work. No datab
 ## Errors
 
 - Side calls are best effort: `send_reaction`, `mark_as_read`
-  ([`whatsapp_messages.py:73`](../../whatsapp_messages.py)) and `send_failure`
+  ([`whatsapp_messages.py:67`](../../whatsapp_messages.py)) and `send_failure`
   ([`message_processor.py:277`](../../message_processor.py)) catch `WHATSAPP_ERRORS`, print and carry
   on. A bug (any other exception) still raises.
 - WhatsApp errors keep Meta's answer through `raise_with_meta_error`
@@ -132,8 +137,10 @@ end up in `heroku logs` and the Papertrail add-on.
   a system prompt plus the text, with the model and reasoning effort from `models.py`.
 - Prompts ask the model to keep the text's language and to reply with the result only.
 - Every call uses the one `client` of [`openai_wrapper/client.py`](../../openai_wrapper/client.py);
-  never build another `OpenAI()`. It times out after `OPENAI_TIMEOUT_SECONDS` and retries once, so a
-  stuck call cannot hold a gunicorn thread for long.
+  never build another `OpenAI()`. Chat calls time out after `OPENAI_TIMEOUT_SECONDS` and retry once, so
+  a stuck call cannot hold a gunicorn thread for long. A transcription takes `client.with_options` with
+  `TRANSCRIPTION_TIMEOUT_SECONDS`, sized for the longest voice note, and `TRANSCRIPTION_MAX_RETRIES`
+  (none): Meta's redelivery is the retry, and an SDK retry would pay for the same audio twice.
 - An empty answer (`content` is `None`) comes back as `''`, never as an exception.
 
 ## Anti-patterns in the code (do not copy)

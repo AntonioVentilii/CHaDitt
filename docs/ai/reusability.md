@@ -56,9 +56,9 @@ Everything shared that already exists. Search here before writing a helper, a co
 
 | Name                         | Line | What it does                                                                 |
 | ---------------------------- | ---- | ---------------------------------------------------------------------------- |
-| `Recent(size)`               | 5    | A capped, thread-safe map: `set` and `get`, keeping the `size` most recent keys |
-| `Once(size)`                 | 31   | Each key handled by one thread, once: `claim` ('claimed', 'running' or 'finished'), `finish`, `release`; running keys are never forgotten |
-| `RunningLimit(limit)`        | 61    | At most `limit` of each key running at once: `enter` (False when full) and `leave` |
+| `Recent(size)`               | 7    | A capped, thread-safe map: `set` and `get`, keeping the `size` most recent keys |
+| `Once(size)`                 | 33   | Each key handled by one thread, once: `claim` ('claimed', 'running' or 'finished'), `finish`, `release`; running keys are never forgotten |
+| `RunningLimit(limit)`        | 63    | At most `limit` of each key running at once: `enter` (False when full) and `leave` |
 
 ## Text markup (`text_format.py`)
 
@@ -105,8 +105,8 @@ Everything shared that already exists. Search here before writing a helper, a co
 | Method                                  | Line | What it does                                                    |
 | --------------------------------------- | ---- | --------------------------------------------------------------- |
 | `process_text(message, wa_id)`          | 18   | Routes a text: a typed choice, or a language request            |
-| `process_typed_choice(message, wa_id)`  | 25   | A typed 1, 2 or 3 in reply to a transcription, as its action |
-| `process_language_request(message, wa_id)` | 36 | Sets the sender's language to the one a text asks for |
+| `process_typed_choice(message, wa_id)`  | 28   | A typed 1, 2 or 3 in reply to a transcription, as its action |
+| `process_language_request(message, wa_id)` | 39 | Sets the sender's language to the one a text asks for |
 
 ## `MessageProcessor` methods
 
@@ -151,7 +151,7 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `MENU_ROW_ID_PARTS`                          | `actions.py:29`                        | How many parts a menu row's id has        |
 | `TRANSLATE`                                  | `actions.py:14`                        | The action that asks for a language first |
 | `REPLY_BUTTONS_MAX`, `LIST_ROWS_MAX`         | `whatsapp_messages.py:19`              | The most reply buttons and list rows WhatsApp allows on a message (tested against `ACTIONS` and `LANGUAGES`) |
-| `CLAIMED`, `RUNNING`, `FINISHED`             | `memory.py:28`                         | What `Once.claim` answers                 |
+| `CLAIMED`, `RUNNING`, `FINISHED`             | `memory.py:30`                         | What `Once.claim` answers                 |
 | `LANGUAGE_ANSWER_MAX_TOKENS`                 | `openai_wrapper/language.py:6`         | Room for the language code in the answer  |
 | `WEBHOOK_MAX_BYTES`                          | `app.py:16`                            | The largest webhook body read; a larger one gets 413 |
 | `SIGNATURE_HEADER`, `SIGNATURE_PREFIX`       | `app.py:22`                            | Meta's webhook signature header           |
@@ -165,7 +165,7 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `ACTION_ANSWER_MAX_TOKENS`                   | `openai_wrapper/models.py:12`          | The longest answer an action may write    |
 | `ISO_CODE_LENGTH`                            | `openai_wrapper/language.py:4`         | Length of an ISO 639-1 code               |
 | `TRANSCRIPTION_TIMEOUT_SECONDS`, `TRANSCRIPTION_MAX_RETRIES` | `openai_wrapper/client.py:9` | A transcription's own timeout, sized for the longest voice note, and no retry |
-| `OPENAI_TIMEOUT_SECONDS`, `OPENAI_MAX_RETRIES` | `openai_wrapper/client.py:6`         | How long an OpenAI call may take, and its retries |
+| `OPENAI_TIMEOUT_SECONDS`, `OPENAI_MAX_RETRIES` | `openai_wrapper/client.py:5`         | How long an OpenAI call may take, and its retries |
 | `GRAPH_API_TOKEN`, `MOBILE_ID`, `DEBUG_CHAT_IDS` | `configs.py:25`                     | WhatsApp settings                         |
 | `WEBHOOK_VERIFY_TOKEN`, `APP_SECRET`         | `configs.py:30`                        | Webhook verification and signature check  |
 | `IS_TESTING`, `LOCAL_DEV_URL`, `TEST_WEBHOOK_ENABLED` | `configs.py:36`               | Testing mode                              |
@@ -203,7 +203,7 @@ Everything shared that already exists. Search here before writing a helper, a co
 
 | Function                                         | What it does                                     |
 | ------------------------------------------------ | ------------------------------------------------ |
-| `client` (`client.py:10`)                        | The shared OpenAI client                         |
+| `client` (`client.py:13`)                        | The shared OpenAI client                         |
 | `speech_to_text(path)` (`audio.py:6`)            | Transcribes an audio file                        |
 | `simple_query(prompt, text, max_completion_tokens)` (`chat.py:5`) | One system prompt plus the text, returns the answer |
 | `correct_text`, `summarize_text`, `translate_text` (`chat.py:21`) | The three actions             |

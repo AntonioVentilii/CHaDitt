@@ -12,12 +12,15 @@ text_handlers.py       TextHandlers, mixed into MessageProcessor: a typed choice
 whatsapp_messages.py   WhatsApp: everything the bot sends (text, reactions, buttons, the language menu),
                        its limits, and split_text
 actions.py             ACTIONS and their OpenAI calls (ACTION_FUNCTIONS), the button and menu ids (build_reply_id,
-                       parse_reply_id), run_action, needs_target
+                       parse_reply_id) and the media ids they carry, signed per sender (signed_media_id,
+                       owned_media_id), run_action, needs_target
 text_format.py         WhatsApp's markup: bold, and a title over a body (titled)
 logs.py                the log lines: log_outcome, log_statuses, masked, short_id, describe
 webhook.py             read_webhook: the messages and statuses of a POST addressed to this bot's number
-memory.py              Recent: a capped, thread-safe map (transcriptions, languages); Once: each message id handled once
-limits.py              what one sender may cost: RateLimit (messages an hour), a voice note's length (ffmpeg)
+memory.py              Recent: a capped, thread-safe map (transcriptions, languages); Once: each message id handled
+                       once; RunningLimit: how many of one key's messages run at once
+limits.py              what one sender may cost: RateLimit (messages an hour), RUNNING_PER_SENDER_MAX, a voice
+                       note's length (ffmpeg)
 transcription.py       transcribe_voice_note: a voice note to text in stages (download, measure, convert, transcribe)
 translations.py        user-facing strings per language, language labels, calling code to language
 stages.py              StageError and stage(): a voice note's failure named by its stage
@@ -38,7 +41,7 @@ scripts/               shell scripts for Heroku testing mode and ngrok, run from
 app.py ─┬─▶ configs.py, webhook.py
         └─▶ message_processor.py ─┬─▶ whatsapp_messages.py ─▶ actions.py, configs.py, translations.py,
                                   │                           logs.py, text_format.py, whatsapp_errors.py
-                                  ├─▶ actions.py ─▶ translations.py, text_format.py, openai_wrapper.chat
+                                  ├─▶ actions.py ─▶ configs.py, translations.py, text_format.py, openai_wrapper.chat
                                   ├─▶ text_format.py
                                   ├─▶ text_handlers.py ─▶ actions.py, logs.py, translations.py, webhook.py,
                                   │                       openai_wrapper.language ─▶ openai_wrapper.{client,models,prompts,chat}

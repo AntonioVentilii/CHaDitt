@@ -90,7 +90,8 @@ cite its rules by number and name ("rule 5, one value, one place"). This reposit
   (`WHATSAPP_ERRORS`) is logged and the call carries on; a bug still raises. The main answer raises,
   so Meta retries, unless part of it is already out (a retry would send it twice).
 - **A change to the webhook flow is checked against a real voice note** before merging: the unit
-  tests cover the signature check and the pure helpers, not the flow ([`docs/ai/testing.md`](./docs/ai/testing.md)).
+  tests drive the flow with WhatsApp, OpenAI and ffmpeg mocked, so they cannot show a real voice note
+  going through ([`docs/ai/testing.md`](./docs/ai/testing.md)).
 - **Every webhook POST is signed.** `/webhook` answers 401 unless `X-Hub-Signature-256` matches
   `APP_SECRET` (the "C'Ha Ditt?!" Meta app's secret); `/test/webhook` exists only with
   `TEST_WEBHOOK_ENABLED=true`, never on Heroku.

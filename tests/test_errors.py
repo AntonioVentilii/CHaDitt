@@ -3,14 +3,14 @@ import tempfile
 import unittest
 from unittest import mock
 
-import httpx2
 import requests
-from openai import BadRequestError, OpenAIError
+from openai import OpenAIError
 
 import message_processor as mp
 import text_handlers
 import transcription
 from stages import StageError
+from tests.test_helpers import failed_at, openai_refusal
 from whatsapp_errors import MetaError, raise_with_meta_error
 
 
@@ -101,7 +101,7 @@ class TranscribeTest(unittest.TestCase):
         processor = mp.MessageProcessor()
         processor.whatsapp = mock.Mock()
         message = {'id': 'wamid.1', 'from': '39123', 'type': 'audio', 'audio': {'id': 'media1'}}
-        with mock.patch.object(processor, 'transcribe', side_effect=self.failed_at('transcribe', self.refused())), \
+        with mock.patch.object(processor, 'transcribe', side_effect=failed_at('transcribe', openai_refusal())), \
                 mock.patch.object(processor, 'send_failure') as send_failure:
             processor.process_audio(message, '39123')
         send_failure.assert_called_once()
@@ -110,20 +110,9 @@ class TranscribeTest(unittest.TestCase):
         processor = mp.MessageProcessor()
         processor.whatsapp = mock.Mock()
         message = {'id': 'wamid.1', 'from': '39123', 'type': 'audio', 'audio': {'id': 'media1'}}
-        for down in (self.failed_at('transcribe', OpenAIError('down')), self.failed_at('download', self.refused())):
+        for down in (failed_at('transcribe', OpenAIError('down')), failed_at('download', openai_refusal())):
             with mock.patch.object(processor, 'transcribe', side_effect=down), self.assertRaises(StageError):
                 processor.process_audio(message, '39123')
-
-    @staticmethod
-    def refused() -> BadRequestError:
-        return BadRequestError('Audio file is too short', response=httpx2.Response(
-            400, request=httpx2.Request('POST', 'https://api.openai.com/v1/audio/transcriptions')), body=None)
-
-    @staticmethod
-    def failed_at(name: str, cause: Exception) -> StageError:
-        error = StageError(name)
-        error.__cause__ = cause
-        return error
 
 
 if __name__ == '__main__':

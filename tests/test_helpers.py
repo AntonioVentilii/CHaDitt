@@ -1,5 +1,6 @@
 import contextlib
 import io
+import subprocess
 import unittest
 from unittest import mock
 
@@ -9,9 +10,8 @@ import actions
 from actions import (ACTIONS, FALLBACK_TRANSLATION_LANGUAGE, TRANSLATE, action_from_typed_choice, action_title,
                      build_reply_id, needs_target, parse_reply_id, run_action, translation_languages)
 from configs import env_flag, required
-from message_processor import retry_cannot_help
 from logs import log_outcome, log_statuses, masked, short_id
-from stages import CONVERT, DOWNLOAD, MEASURE, REPLY, TRANSCRIBE, StageError
+from stages import CONVERT, DOWNLOAD, MEASURE, REPLY, TRANSCRIBE, StageError, retry_cannot_help
 from translations import DEFAULT_LANGUAGE, LANGUAGES, get_localized_message, language_for_wa_id
 from text_format import bold, titled
 from webhook import message_context_id
@@ -207,16 +207,18 @@ class MetaPayloadTest(unittest.TestCase):
         self.assertEqual(sent_message_id({'messages': [{'id': 'wamid.S'}]}), 'wamid.S')
 
 
-
 class RetryCannotHelpTest(unittest.TestCase):
     def test_a_file_that_fails_the_same_way_every_time(self):
-        for error in (failed_at(MEASURE, ValueError()), failed_at(CONVERT, ValueError()),
+        for error in (failed_at(MEASURE, ValueError('ffmpeg could not decode the audio')),
+                      failed_at(CONVERT, subprocess.CalledProcessError(1, 'ffmpeg')),
                       failed_at(TRANSCRIBE, openai_refusal())):
             self.assertTrue(retry_cannot_help(error), error)
 
     def test_a_failure_a_retry_may_fix(self):
+        no_ffmpeg = RuntimeError('ffmpeg not found')
         for error in (failed_at(DOWNLOAD, openai_refusal()), failed_at(TRANSCRIBE, OpenAIError('down')),
-                      failed_at(REPLY, ValueError())):
+                      failed_at(REPLY, ValueError()), failed_at(MEASURE, no_ffmpeg), failed_at(CONVERT, no_ffmpeg),
+                      failed_at(MEASURE, subprocess.TimeoutExpired('ffmpeg', 30))):
             self.assertFalse(retry_cannot_help(error), error)
 
 

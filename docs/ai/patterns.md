@@ -40,7 +40,7 @@ end are in the code but must not be copied.
 - Text goes through `send_text` ([`whatsapp_messages.py:79`](../../whatsapp_messages.py)), which
   splits at WhatsApp's `TEXT_BODY_MAX_CHARS` and chains the pieces as replies. A reply that is one message
   of `translations.py` goes through `reply_with(to, reply_to, language, key)`
-  ([`message_processor.py:142`](../../message_processor.py)).
+  ([`message_processor.py:144`](../../message_processor.py)).
 - Interactive messages (buttons, list) go through `send_interactive`
   ([`whatsapp_messages.py:91`](../../whatsapp_messages.py)), which wraps an `interactive` dict in
   `MessageObject(...).base_data` and posts it with the wrapper's public `post_request`:

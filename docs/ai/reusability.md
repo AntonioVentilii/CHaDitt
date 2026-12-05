@@ -122,7 +122,7 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `answer_too_long(...)`                  | 153  | Logs, reacts ❌ and answers `voice_note_too_long` |
 | `answer_action_failed(...)`             | 159  | A button's failure: `answer_too_long` for a voice note too long, else `action_failed` |
 | `send_translation_menu(...)`            | 229  | Asks which language to translate into, keeping the transcription |
-| `reply_with(to, reply_to, language, key)` | 142   | Replies with one message of `translations.py` |
+| `reply_with(to, reply_to, language, key)` | 144   | Replies with one message of `translations.py` |
 | `answer_context_not_found(...)`         | 148   | Logs and answers a reply whose transcription and voice note are gone |
 | `send_failure(...)`                     | 279  | Best-effort "something went wrong" in the sender's language |
 | `transcribe_again(...)`                 | 211  | A wiped transcription from the voice note again; '' when WhatsApp no longer has it |

@@ -11,7 +11,8 @@ from actions import (ACTIONS, FALLBACK_TRANSLATION_LANGUAGE, TRANSLATE, action_f
                      build_reply_id, needs_target, parse_reply_id, run_action, translation_languages)
 from configs import env_flag, required
 from logs import log_outcome, log_statuses, masked, short_id
-from stages import CONVERT, DOWNLOAD, MEASURE, REPLY, TRANSCRIBE, StageError, retry_cannot_help
+from stages import (CONVERT, DOWNLOAD, FFMPEG_STOPPED_EXIT, MEASURE, REPLY, TRANSCRIBE, StageError,
+                    retry_cannot_help)
 from translations import DEFAULT_LANGUAGE, LANGUAGES, get_localized_message, language_for_wa_id
 from text_format import bold, titled
 from webhook import message_context_id
@@ -210,6 +211,7 @@ class MetaPayloadTest(unittest.TestCase):
 class RetryCannotHelpTest(unittest.TestCase):
     def test_a_file_that_fails_the_same_way_every_time(self):
         for error in (failed_at(MEASURE, ValueError('ffmpeg could not decode the audio')),
+                      failed_at(MEASURE, subprocess.CalledProcessError(1, 'ffmpeg')),
                       failed_at(CONVERT, subprocess.CalledProcessError(1, 'ffmpeg')),
                       failed_at(TRANSCRIBE, openai_refusal())):
             self.assertTrue(retry_cannot_help(error), error)
@@ -220,6 +222,11 @@ class RetryCannotHelpTest(unittest.TestCase):
                       failed_at(REPLY, ValueError()), failed_at(MEASURE, no_ffmpeg), failed_at(CONVERT, no_ffmpeg),
                       failed_at(MEASURE, subprocess.TimeoutExpired('ffmpeg', 30))):
             self.assertFalse(retry_cannot_help(error), error)
+
+    def test_an_ffmpeg_a_dyno_restart_stopped_may_pass_next_time(self):
+        for name in (MEASURE, CONVERT):
+            for code in (FFMPEG_STOPPED_EXIT, -15):
+                self.assertFalse(retry_cannot_help(failed_at(name, subprocess.CalledProcessError(code, 'ffmpeg'))))
 
 
 if __name__ == '__main__':

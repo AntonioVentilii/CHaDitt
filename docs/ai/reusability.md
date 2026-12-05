@@ -73,8 +73,8 @@ Everything shared that already exists. Search here before writing a helper, a co
 | ---------------------------- | ---- | ---------------------------------------------------------------------------- |
 | `VoiceNoteTooLong`           | 29   | A voice note over `VOICE_NOTE_MAX_MINUTES`, with its length                  |
 | `audio_seconds(path)`        | 35   | How much audio a file holds, decoded (up to just past the limit) by the ffmpeg the conversion uses |
-| `check_voice_note_length(seconds)` | 48 | Raises `VoiceNoteTooLong` over the limit                               |
-| `RateLimit(limit, window, senders_kept)` | 53 | Per sender, at most `limit` messages in any `window`, each message id counted once: `check(sender, message_id)` answers `ALLOWED`, `LIMITED` (once, marked under the lock) or `STILL_LIMITED`; `untell(sender)` when the warning failed to go out |
+| `check_voice_note_length(seconds)` | 50 | Raises `VoiceNoteTooLong` over the limit                               |
+| `RateLimit(limit, window, senders_kept)` | 55 | Per sender, at most `limit` messages in any `window`, each message id counted once: `check(sender, message_id)` answers `ALLOWED`, `LIMITED` (once, marked under the lock) or `STILL_LIMITED`; `untell(sender)` when the warning failed to go out |
 
 ## Transcription (`transcription.py`)
 
@@ -90,7 +90,8 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `StageError`                 | 10   | A voice note's failure, named by the stage it happened in; the cause chained |
 | `stage(name)`                | 19   | Context manager that turns a failure inside into a `StageError`              |
 | `FILE_ERRORS`                | 29   | The errors a voice note's own file causes, by stage                          |
-| `retry_cannot_help(e)`       | 32   | Whether a `StageError` comes from the voice note's own file (`FILE_ERRORS`), so a retry cannot help |
+| `FFMPEG_STOPPED_EXIT`        | 32   | ffmpeg's exit when a signal stops it (a dyno restart): not the file's fault   |
+| `retry_cannot_help(e)`       | 35   | Whether a `StageError` comes from the voice note's own file (`FILE_ERRORS`), so a retry cannot help |
 
 ## Errors of WhatsApp calls (`whatsapp_errors.py`)
 

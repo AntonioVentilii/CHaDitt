@@ -1,3 +1,4 @@
+import subprocess
 import unittest
 from unittest import mock
 
@@ -80,8 +81,9 @@ class VoiceNoteLengthTest(unittest.TestCase):
         self.assertEqual(command[command.index('-t') + 1], str(decode_at_most))
 
     def test_audio_ffmpeg_cannot_decode_is_an_error(self):
-        for answer in (mock.Mock(stderr=b'Invalid data', returncode=1), mock.Mock(stderr=b'', returncode=0)):
-            with mock.patch.object(limits.subprocess, 'run', return_value=answer), self.assertRaises(ValueError):
+        for answer, error in ((mock.Mock(stderr=b'Invalid data', returncode=1), subprocess.CalledProcessError),
+                              (mock.Mock(stderr=b'', returncode=0), ValueError)):
+            with mock.patch.object(limits.subprocess, 'run', return_value=answer), self.assertRaises(error):
                 limits.audio_seconds('v.ogg')
 
 

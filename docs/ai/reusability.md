@@ -112,38 +112,38 @@ Everything shared that already exists. Search here before writing a helper, a co
 
 | Method                                  | Line | What it does                                                    |
 | --------------------------------------- | ---- | --------------------------------------------------------------- |
-| `get_/set_user_language`                | 56   | A sender's language, defaulting to the one of their number |
-| `get_/set_user_transcription`           | 62   | A transcription by the id of a message that shows it |
-| `process_message(message, wa_id)`       | 81   | Handles one message once: filters, the retry guard, the rate limit, then `dispatch`; False while another thread still handles it |
-| `within_rate_limit(message, wa_id)`     | 114  | Whether the sender is within the hour's limit; tells them once when not |
-| `StillHandling`                         | 33   | Raised when a message of the POST is still running elsewhere: the route answers 503 |
-| `dispatch(message, wa_id)`              | 129   | Hands a message, by type, to its `process_*` method             |
-| `transcribe(media_id)`                  | 208  | `transcribe_voice_note` with the processor's `WhatsApp` |
-| `answer_too_long(...)`                  | 153  | Logs, reacts ❌ and answers `voice_note_too_long` |
-| `answer_action_failed(...)`             | 159  | A button's failure: `answer_too_long` for a voice note too long, else `action_failed` |
-| `send_translation_menu(...)`            | 229  | Asks which language to translate into, keeping the transcription |
-| `reply_with(to, reply_to, language, key)` | 144   | Replies with one message of `translations.py` |
-| `answer_context_not_found(...)`         | 148   | Logs and answers a reply whose transcription and voice note are gone |
-| `send_failure(...)`                     | 279  | Best-effort "something went wrong" in the sender's language |
-| `transcribe_again(...)`                 | 211  | A wiped transcription from the voice note again; '' when WhatsApp no longer has it |
+| `get_/set_user_language`                | 58   | A sender's language, defaulting to the one of their number |
+| `get_/set_user_transcription`           | 64   | A transcription by the id of a message that shows it |
+| `process_message(message, wa_id)`       | 83   | Handles one message once: filters, the retry guard, the rate limit, then `dispatch`; False while another thread still handles it |
+| `within_rate_limit(message, wa_id)`     | 116  | Whether the sender is within the hour's limit; tells them once when not |
+| `StillHandling`                         | 35   | Raised when a message of the POST is still running elsewhere: the route answers 503 |
+| `dispatch(message, wa_id)`              | 131   | Hands a message, by type, to its `process_*` method             |
+| `transcribe(media_id)`                  | 212  | `transcribe_voice_note` with the processor's `WhatsApp` |
+| `answer_too_long(...)`                  | 155  | Logs, reacts ❌ and answers `voice_note_too_long` |
+| `answer_action_failed(...)`             | 161  | A button's failure: `answer_too_long` for a voice note too long, else `action_failed` |
+| `send_translation_menu(...)`            | 233  | Asks which language to translate into, keeping the transcription |
+| `reply_with(to, reply_to, language, key)` | 146   | Replies with one message of `translations.py` |
+| `answer_context_not_found(...)`         | 150   | Logs and answers a reply whose transcription and voice note are gone |
+| `send_failure(...)`                     | 283  | Best-effort "something went wrong" in the sender's language |
+| `transcribe_again(...)`                 | 215  | A wiped transcription from the voice note again; '' when WhatsApp no longer has it |
 
 ## Constants
 
 | Name                                         | Where                                  | Meaning                                   |
 | -------------------------------------------- | -------------------------------------- | ----------------------------------------- |
-| `PROCESSING_`, `WORKING_`, `DONE_`, `FAILED_REACTION` | `message_processor.py:17`     | The progress emojis                       |
+| `PROCESSING_`, `WORKING_`, `DONE_`, `FAILED_REACTION` | `message_processor.py:19`     | The progress emojis                       |
 | `BUTTONS_BODY_MAX_CHARS`, `BUTTON_TITLE_MAX_CHARS`, `LIST_ROW_TITLE_MAX_CHARS`, `TEXT_BODY_MAX_CHARS` | `whatsapp_messages.py:12` | WhatsApp limits |
 | `META_ERROR_BODY_MAX_CHARS`                  | `whatsapp_errors.py:4`                 | How much of Meta's error to keep          |
 | `FALLBACK_TRANSLATION_LANGUAGE`              | `actions.py:11`                         | Target when the text is already in the default language |
 | `MESSAGES_ENDPOINT`                          | `whatsapp_messages.py:22`              | Graph API endpoint outgoing messages are posted to |
-| `TRANSCRIPTIONS_KEPT`, `HANDLED_MESSAGES_KEPT`, `LANGUAGES_KEPT` | `message_processor.py:25` | How much the process remembers |
+| `TRANSCRIPTIONS_KEPT`, `HANDLED_MESSAGES_KEPT`, `LANGUAGES_KEPT` | `message_processor.py:27` | How much the process remembers |
 | `ALLOWED`, `LIMITED`, `STILL_LIMITED`        | `limits.py:21`                         | What `RateLimit.check` answers            |
 | `RUNNING_PER_SENDER_MAX`                     | `limits.py:13`                          | How many of one sender's messages run at once |
 | `MESSAGES_PER_HOUR`, `VOICE_NOTE_MAX_MINUTES` | `limits.py:11`                         | What one sender may cost                  |
 | `SENDERS_KEPT`, `HOUR_SECONDS`               | `limits.py:16`                         | How many senders the rate limit remembers; its window |
 | `MINUTE_SECONDS`, `VOICE_NOTE_MAX_SECONDS`   | `limits.py:18`                         | A minute in seconds, and the voice-note limit in seconds |
-| `IGNORED_TYPES`                              | `message_processor.py:30`              | Message types that get no answer          |
-| `DEBUG_REPLY_PREFIX`                         | `message_processor.py:23`              | Starts every reply on the test route      |
+| `IGNORED_TYPES`                              | `message_processor.py:32`              | Message types that get no answer          |
+| `DEBUG_REPLY_PREFIX`                         | `message_processor.py:25`              | Starts every reply on the test route      |
 | `FFMPEG_DECODED_TIME`, `DECODE_MARGIN_SECONDS`, `FFMPEG_TIMEOUT_SECONDS` | `limits.py:22` | Measuring a voice note by decoding it |
 | `ACTIONS`                                    | `actions.py:26`                        | The reply buttons, in order               |
 | `MEDIA_TAG_SEPARATOR`, `MEDIA_TAG_LENGTH`     | `actions.py:31`                         | How a media id carries its sender's tag   |

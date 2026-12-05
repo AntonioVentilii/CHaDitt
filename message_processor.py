@@ -203,7 +203,7 @@ class MessageProcessor(TextHandlers):
             log_outcome('audio', message, str(e), started, describe(e.__cause__))
             self.whatsapp.send_reaction(recipient_id, message_id, FAILED_REACTION)
             if retry_cannot_help(e):  # tell the user
-                self.send_failure(recipient_id, message_id, language)
+                self.send_failure(recipient_id, message_id, language, 'voice_note_unreadable')
                 return
             raise
         for answer_id in answer_ids:
@@ -284,8 +284,9 @@ class MessageProcessor(TextHandlers):
         self.whatsapp.send_reaction(recipient_id, message_id, DONE_REACTION)
         log_outcome(label, message, 'ok', started, f'{len(result)} chars')
 
-    def send_failure(self, recipient_id: str, message_id: str, language: str):
+    def send_failure(self, recipient_id: str, message_id: str, language: str, key: str = 'action_failed'):
+        """Best effort: tells the sender something failed (`key`), and only logs it when WhatsApp refuses."""
         try:
-            self.reply_with(recipient_id, message_id, language, 'action_failed')
+            self.reply_with(recipient_id, message_id, language, key)
         except WHATSAPP_ERRORS as e:
             print(f"Failed to tell {masked(recipient_id)} that something went wrong: {describe(e)}")

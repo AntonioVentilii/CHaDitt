@@ -125,7 +125,7 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `send_translation_menu(...)`            | 237  | Asks which language to translate into, keeping the transcription |
 | `reply_with(to, reply_to, language, key)` | 152   | Replies with one message of `translations.py` |
 | `answer_context_not_found(...)`         | 156   | Logs and answers a reply whose transcription and voice note are gone |
-| `send_failure(...)`                     | 287  | Best-effort "something went wrong" in the sender's language |
+| `send_failure(...)`                     | 287  | Best effort: tells the sender something failed (`action_failed` unless another key is given) |
 | `transcribe_again(...)`                 | 219  | A wiped transcription from the voice note again; '' when WhatsApp no longer has it |
 
 ## Constants
@@ -158,10 +158,10 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `SIGNATURE_HEADER`, `SIGNATURE_PREFIX`       | `app.py:22`                            | Meta's webhook signature header           |
 | `TEST_PROCESSOR_LOCK`                        | `app.py:34`                            | Builds the test route's processor once across threads |
 | `LOCAL_DEV_TIMEOUT_SECONDS`, `LOCAL_DEV_ANSWER_WAIT_SECONDS` | `app.py:24` | How long a forward to the developer's machine may take to connect and to answer; a late answer counts as delivered |
-| `DEFAULT_LANGUAGE`                           | `translations.py:143`                  | `it`                                      |
-| `LANGUAGES`                                  | `translations.py:152`                  | Every supported language, in menu order: its English `name` (for prompts) and its `label` (how it names itself, with a flag) |
-| `COUNTRY_CALLING_CODE_LANGUAGES`             | `translations.py:166`                  | Calling code to language                  |
-| `LONGEST_CALLING_CODE`                       | `translations.py:185`                  | Where `language_for_wa_id` starts looking |
+| `DEFAULT_LANGUAGE`                           | `translations.py:149`                  | `it`                                      |
+| `LANGUAGES`                                  | `translations.py:158`                  | Every supported language, in menu order: its English `name` (for prompts) and its `label` (how it names itself, with a flag) |
+| `COUNTRY_CALLING_CODE_LANGUAGES`             | `translations.py:172`                  | Calling code to language                  |
+| `LONGEST_CALLING_CODE`                       | `translations.py:191`                  | Where `language_for_wa_id` starts looking |
 | `TRANSCRIPTION_MODEL`, `CHAT_MODEL`, `CHAT_REASONING_EFFORT` | `openai_wrapper/models.py:6` | OpenAI settings                  |
 | `ACTION_ANSWER_MAX_TOKENS`                   | `openai_wrapper/models.py:12`          | The longest answer an action may write    |
 | `ISO_CODE_LENGTH`                            | `openai_wrapper/language.py:4`         | Length of an ISO 639-1 code               |
@@ -180,12 +180,13 @@ Everything shared that already exists. Search here before writing a helper, a co
   Keys: `unsupported_content`, `changed_language`, `language_not_supported`,
   `header`, `actions_prompt`, `<action>_button`, `<action>_header`, `translate_menu_prompt`,
   `translate_menu_button`, `translate_menu_section`, `choice_not_recognized`, `context_not_found`,
-  `action_failed`, `empty_transcription`, `too_many_messages`, `voice_note_too_long`.
-- `language_name(iso)` (line 196): the English name of a language, for a prompt.
-- `get_localized_message(iso, key, **kwargs)` (line 201): a string in a language, falling back to
+  `action_failed`, `empty_transcription`, `voice_note_unreadable`, `too_many_messages`,
+  `voice_note_too_long`.
+- `language_name(iso)` (line 202): the English name of a language, for a prompt.
+- `get_localized_message(iso, key, **kwargs)` (line 207): a string in a language, falling back to
   the default language; raises on an unknown key.
-- `language_for_wa_id(wa_id)` (line 188): a sender's language from the longest matching calling code.
-- `check_supported_language(iso, current_language)` (line 209): whether a requested language is
+- `language_for_wa_id(wa_id)` (line 194): a sender's language from the longest matching calling code.
+- `check_supported_language(iso, current_language)` (line 215): whether a requested language is
   supported, with the reply to send.
 
 ## HTTP (`app.py`)

@@ -39,7 +39,9 @@ def audio_seconds(path: str) -> float:
     result = subprocess.run([get_ffmpeg_path(), '-hide_banner', '-i', path, '-t', str(decode_at_most), '-f', 'null',
                              '-'], capture_output=True, check=False, timeout=FFMPEG_TIMEOUT_SECONDS)
     times = FFMPEG_DECODED_TIME.findall(result.stderr)
-    if result.returncode or not times:
+    if result.returncode:
+        raise subprocess.CalledProcessError(result.returncode, 'ffmpeg')
+    if not times:
         raise ValueError('ffmpeg could not decode the audio')
     hours, minutes, seconds = times[-1]
     return int(hours) * HOUR_SECONDS + int(minutes) * MINUTE_SECONDS + float(seconds)

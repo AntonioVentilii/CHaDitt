@@ -114,8 +114,9 @@ other download failure is `action_failed`, since a second tap may work. No datab
 - A voice note that fails on its own file (`FILE_ERRORS`: ffmpeg cannot decode it at `MEASURE` or
   refuses it at `CONVERT`, or OpenAI refuses it at `TRANSCRIBE` with a 400, as for audio under 0.1 s)
   gets ❌ and `voice_note_unreadable` (record it again) instead of a raise: the same file fails the same
-  way, so Meta's retry cannot help (`retry_cannot_help`). Other failures still raise, a missing ffmpeg
-  or an ffmpeg timeout included: those are the dyno's, and a retry may pass.
+  way, so Meta's retry cannot help (`retry_cannot_help`). Other failures still raise, a missing ffmpeg,
+  an ffmpeg timeout and an ffmpeg stopped by a signal (`FFMPEG_STOPPED_EXIT`, as on a dyno restart)
+  included: those are the dyno's, and a retry may pass.
 - Errors are described for logs with `describe(e)` ([`logs.py:25`](../../logs.py)).
 - A voice note over `VOICE_NOTE_MAX_MINUTES` is measured right after the download and answered with
   `voice_note_too_long` and ❌, before it is converted or paid for (`VoiceNoteTooLong`, `limits.py`).

@@ -3,15 +3,31 @@ import io
 import unittest
 from unittest import mock
 
+from openai import BadRequestError, OpenAIError
+
 import actions
 from actions import (ACTIONS, FALLBACK_TRANSLATION_LANGUAGE, TRANSLATE, action_from_typed_choice, action_title,
                      build_reply_id, needs_target, parse_reply_id, run_action, translation_languages)
 from configs import env_flag, required
+from message_processor import retry_cannot_help
 from logs import log_outcome, log_statuses, masked, short_id
+from stages import CONVERT, DOWNLOAD, MEASURE, REPLY, TRANSCRIBE, StageError
 from translations import DEFAULT_LANGUAGE, LANGUAGES, get_localized_message, language_for_wa_id
 from text_format import bold, titled
 from webhook import message_context_id
 from whatsapp_messages import sent_message_id, split_text
+
+
+def openai_refusal() -> BadRequestError:
+    """OpenAI's 400 for a file it will never take, as for audio under 0.1 s."""
+    return BadRequestError('Audio file is too short', response=mock.Mock(status_code=400), body=None)
+
+
+def failed_at(name: str, cause: Exception) -> StageError:
+    """The StageError that `with stage(name):` raises from `cause`."""
+    error = StageError(name)
+    error.__cause__ = cause
+    return error
 
 
 class SplitTextTest(unittest.TestCase):
@@ -189,6 +205,19 @@ class MetaPayloadTest(unittest.TestCase):
 
     def test_the_id_of_a_sent_message(self):
         self.assertEqual(sent_message_id({'messages': [{'id': 'wamid.S'}]}), 'wamid.S')
+
+
+
+class RetryCannotHelpTest(unittest.TestCase):
+    def test_a_file_that_fails_the_same_way_every_time(self):
+        for error in (failed_at(MEASURE, ValueError()), failed_at(CONVERT, ValueError()),
+                      failed_at(TRANSCRIBE, openai_refusal())):
+            self.assertTrue(retry_cannot_help(error), error)
+
+    def test_a_failure_a_retry_may_fix(self):
+        for error in (failed_at(DOWNLOAD, openai_refusal()), failed_at(TRANSCRIBE, OpenAIError('down')),
+                      failed_at(REPLY, ValueError())):
+            self.assertFalse(retry_cannot_help(error), error)
 
 
 if __name__ == '__main__':

@@ -16,16 +16,16 @@ def change(phone_number_id, messages=(), statuses=(), contacts=None):
 class ReadWebhookTest(unittest.TestCase):
     def test_skips_and_counts_another_numbers_changes(self):
         data = {'entry': [{'changes': [change('other', [{'id': 'm1', 'from': '39123'}])]}]}
-        self.assertEqual(read_webhook(data, 'bot'), ([], [], 1))
+        self.assertEqual(read_webhook(data, 'bot'), ([], [], 1, 0))
 
     def test_reads_every_entry_change_and_message(self):
         one, two, three = ({'id': f'm{i}', 'from': '39123'} for i in range(3))
         data = {'entry': [{'changes': [change('bot', [one, two], contacts=[{'wa_id': '39123'}])]},
                           {'changes': [change('bot', [three], statuses=[{'id': 's1'}])]}]}
-        messages, statuses, others = read_webhook(data, 'bot')
+        messages, statuses, others, no_number = read_webhook(data, 'bot')
         self.assertEqual(messages, [(one, '39123'), (two, '39123'), (three, '39123')])
         self.assertEqual(statuses, [{'id': 's1'}])
-        self.assertEqual(others, 0)
+        self.assertEqual((others, no_number), (0, 0))
 
     def test_the_contacts_wa_id_wins_over_from(self):
         message = {'id': 'm1', 'from': '5511987654321'}
@@ -33,7 +33,12 @@ class ReadWebhookTest(unittest.TestCase):
         self.assertEqual(read_webhook(data, 'bot')[0], [(message, '551187654321')])
 
     def test_an_empty_post_reads_as_nothing(self):
-        self.assertEqual(read_webhook({}, 'bot'), ([], [], 0))
+        self.assertEqual(read_webhook({}, 'bot'), ([], [], 0, 0))
+
+    def test_skips_and_counts_a_message_with_no_phone_number(self):
+        username = {'id': 'm1', 'from_user_id': 'IT.123', 'type': 'text', 'text': {'body': 'ciao'}}
+        data = {'entry': [{'changes': [change('bot', [username], contacts=[{'user_id': 'IT.123'}])]}]}
+        self.assertEqual(read_webhook(data, 'bot'), ([], [], 0, 1))
 
 
 class RecentTest(unittest.TestCase):

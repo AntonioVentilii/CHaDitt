@@ -50,7 +50,7 @@ Everything shared that already exists. Search here before writing a helper, a co
 | ---------------------------- | ---- | ---------------------------------------------------------------------------- |
 | `message_context_id(message)` | 8 | The id of the message a message replies to, None if none |
 | `sender_wa_id(message, contacts)` | 1 | The sender's WhatsApp id: Meta's one contact, else the message's `from` |
-| `read_webhook(data, mobile_id)` | 13 | The messages and statuses of a POST for this number, and how many of its changes were addressed to another phone number |
+| `read_webhook(data, mobile_id)` | 13 | The messages and statuses of a POST for this number, how many of its changes were addressed to another phone number, and how many messages had no `from` |
 
 ## Memory (`memory.py`)
 
@@ -105,7 +105,7 @@ Everything shared that already exists. Search here before writing a helper, a co
 | Method                                  | Line | What it does                                                    |
 | --------------------------------------- | ---- | --------------------------------------------------------------- |
 | `process_text(message, wa_id)`          | 18   | Routes a text: a typed choice, or a language request            |
-| `process_typed_choice(message, wa_id)`  | 28   | A typed 1, 2 or 3 in reply to a transcription, as its action |
+| `process_typed_choice(message, wa_id)`  | 28   | A typed 1, 2 or 3 as its action; any other text, `choice_not_recognized` |
 | `process_language_request(message, wa_id)` | 39 | Sets the sender's language to the one a text asks for |
 
 ## `MessageProcessor` methods
@@ -114,18 +114,18 @@ Everything shared that already exists. Search here before writing a helper, a co
 | --------------------------------------- | ---- | --------------------------------------------------------------- |
 | `get_/set_user_language`                | 56   | A sender's language, defaulting to the one of their number |
 | `get_/set_user_transcription`           | 62   | A transcription by the id of a message that shows it |
-| `process_message(message, wa_id)`       | 79   | Handles one message once: filters, the retry guard, the rate limit, then `dispatch`; False while another thread still handles it |
-| `within_rate_limit(message, wa_id)`     | 112  | Whether the sender is within the hour's limit; tells them once when not |
+| `process_message(message, wa_id)`       | 81   | Handles one message once: filters, the retry guard, the rate limit, then `dispatch`; False while another thread still handles it |
+| `within_rate_limit(message, wa_id)`     | 114  | Whether the sender is within the hour's limit; tells them once when not |
 | `StillHandling`                         | 33   | Raised when a message of the POST is still running elsewhere: the route answers 503 |
-| `dispatch(message, wa_id)`              | 127   | Hands a message, by type, to its `process_*` method             |
-| `transcribe(media_id)`                  | 206  | `transcribe_voice_note` with the processor's `WhatsApp` |
-| `answer_too_long(...)`                  | 151  | Logs, reacts ❌ and answers `voice_note_too_long` |
-| `answer_action_failed(...)`             | 157  | A button's failure: `answer_too_long` for a voice note too long, else `action_failed` |
-| `send_translation_menu(...)`            | 227  | Asks which language to translate into, keeping the transcription |
+| `dispatch(message, wa_id)`              | 129   | Hands a message, by type, to its `process_*` method             |
+| `transcribe(media_id)`                  | 208  | `transcribe_voice_note` with the processor's `WhatsApp` |
+| `answer_too_long(...)`                  | 153  | Logs, reacts ❌ and answers `voice_note_too_long` |
+| `answer_action_failed(...)`             | 159  | A button's failure: `answer_too_long` for a voice note too long, else `action_failed` |
+| `send_translation_menu(...)`            | 229  | Asks which language to translate into, keeping the transcription |
 | `reply_with(to, reply_to, language, key)` | 142   | Replies with one message of `translations.py` |
-| `answer_context_not_found(...)`         | 146   | Logs and answers a reply whose transcription and voice note are gone |
-| `send_failure(...)`                     | 277  | Best-effort "something went wrong" in the sender's language |
-| `transcribe_again(...)`                 | 209  | A wiped transcription from the voice note again; '' when WhatsApp no longer has it |
+| `answer_context_not_found(...)`         | 148   | Logs and answers a reply whose transcription and voice note are gone |
+| `send_failure(...)`                     | 279  | Best-effort "something went wrong" in the sender's language |
+| `transcribe_again(...)`                 | 211  | A wiped transcription from the voice note again; '' when WhatsApp no longer has it |
 
 ## Constants
 

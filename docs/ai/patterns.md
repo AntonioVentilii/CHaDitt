@@ -8,7 +8,8 @@ end are in the code but must not be copied.
 - One entry point, `MessageProcessor.process_webhook_post_request`
   ([`message_processor.py:69`](../../message_processor.py)). `read_webhook`
   ([`webhook.py:13`](../../webhook.py)) reads every entry, change and message of the POST and drops
-  the changes for other phone numbers; delivery statuses are logged.
+  the changes for other phone numbers, and the messages with no `from`: Meta leaves it out for a sender who
+  uses a WhatsApp username, and the bot answers phone numbers only. Delivery statuses are logged.
 - Each message goes through `process_message`: senders outside `only_senders` (the
   test route's) and the types in `IGNORED_TYPES` (reactions, system notices) get nothing. Meta resends
   a message it got no 200 for in time, and Heroku's router gives up after 30 s while the thread goes
@@ -22,7 +23,7 @@ end are in the code but must not be copied.
   marked read and `dispatch` hands it, by `message['type']`, to one `process_*` method.
 - Each `process_*` method reads `recipient_id`, `message_id` and the sender's language at its top,
   starts a timer, and ends in one outcome log line. Example: `process_audio`
-  ([`message_processor.py:166`](../../message_processor.py)). One exception, `process_typed_choice`
+  ([`message_processor.py:168`](../../message_processor.py)). One exception, `process_typed_choice`
   ([`text_handlers.py:28`](../../text_handlers.py)): a typed reply that names an action
   leaves its outcome to `process_action`. `process_text` only routes a text: to
   `process_typed_choice` when it replies to a transcription (one in memory, or any message when the text
@@ -80,7 +81,7 @@ transcriptions are read and written only through `get_/set_user_language` and
 to (the transcription, the buttons, the menu), and by the voice note's own id as soon as it is
 transcribed, so Meta's retry of a failed reply reuses it.
 When a lookup misses, the voice note is downloaded and transcribed again (`transcribe_again`,
-[`message_processor.py:209`](../../message_processor.py)); only when WhatsApp no longer has it
+[`message_processor.py:211`](../../message_processor.py)); only when WhatsApp no longer has it
 (`MediaGone`: Graph answers 400 or 404 for its media id) is the user asked to send it again, and any
 other download failure is `action_failed`, since a second tap may work. No database, no files.
 
@@ -88,7 +89,7 @@ other download failure is `action_failed`, since a second tap may work. No datab
 
 - Side calls are best effort: `send_reaction`, `mark_as_read`
   ([`whatsapp_messages.py:67`](../../whatsapp_messages.py)) and `send_failure`
-  ([`message_processor.py:277`](../../message_processor.py)) catch `WHATSAPP_ERRORS`, print and carry
+  ([`message_processor.py:279`](../../message_processor.py)) catch `WHATSAPP_ERRORS`, print and carry
   on. A bug (any other exception) still raises.
 - WhatsApp errors keep Meta's answer through `raise_with_meta_error`
   ([`whatsapp_errors.py:27`](../../whatsapp_errors.py)), which raises `MetaError`.

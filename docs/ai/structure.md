@@ -23,7 +23,7 @@ limits.py              what one sender may cost: RateLimit (messages an hour), R
                        note's length (ffmpeg)
 transcription.py       transcribe_voice_note: a voice note to text in stages (download, measure, convert, transcribe)
 translations.py        user-facing strings per language, language labels, calling code to language
-stages.py              StageError and stage(): a voice note's failure named by its stage
+stages.py              StageError and stage(): a voice note's failure named by its stage; retry_cannot_help
 whatsapp_errors.py     what a WhatsApp call raises (MetaError, WHATSAPP_ERRORS) and the wrapper's error handler
 openai_wrapper/
   client.py            the one OpenAI client every call shares

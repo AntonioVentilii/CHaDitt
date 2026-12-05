@@ -93,7 +93,8 @@ class TranscribeTest(unittest.TestCase):
         processor = mp.MessageProcessor()
         processor.whatsapp = mock.Mock()
         message = {'id': 'wamid.1', 'from': '39123', 'type': 'audio', 'audio': {'id': 'media1'}}
-        with mock.patch.object(processor, 'transcribe', side_effect=StageError('measure')):
+        undecodable = failed_at('measure', ValueError('ffmpeg could not decode the audio'))
+        with mock.patch.object(processor, 'transcribe', side_effect=undecodable):
             processor.process_audio(message, '39123')
         self.assert_unreadable(processor)
 

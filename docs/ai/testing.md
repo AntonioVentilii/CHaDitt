@@ -6,13 +6,15 @@ sets dummy credentials, so `app` imports without a `.env`. They cover the webhoo
 the forwarding to a developer's machine in testing mode and the `/test/webhook` gate
 (`test_webhook_signature.py`), which errors are caught where and what the sender is then told, such
 as `voice_note_unreadable` for a voice note that can never be transcribed (`test_errors.py`), the stages
-of a voice note (`test_stages.py`), how a webhook is read, a text routed and a message handled once (`test_webhook.py`), what a
-reply does when it fails partway or comes back empty (`test_partial_failures.py`), the cost limits
-(`test_limits.py`), the languages and their messages (`test_translations.py`), the OpenAI client's
-limits and an empty answer (`test_openai_wrapper.py`), and the pure helpers (`test_helpers.py`:
+of a voice note (`test_stages.py`), how a webhook is read, a text routed and a message handled once
+(`test_webhook.py`), what a reply does when it fails partway or comes back empty
+(`test_partial_failures.py`), the cost limits (`test_limits.py`), the languages and their messages
+(`test_translations.py`), the OpenAI client's limits and an empty answer (`test_openai_wrapper.py`),
+and the pure helpers (`test_helpers.py`:
 `split_text`, `parse_reply_id`, `action_title`, `action_from_typed_choice`, `language_for_wa_id`,
 `masked`, `short_id`, `retry_cannot_help`). A new pure helper gets its tests there, in the same pull
-request.
+request. `test_helpers.py` also holds the builders other test files import: `openai_refusal` (OpenAI's
+400) and `failed_at` (a `StageError` with its cause).
 
 ## The CI smoke test
 

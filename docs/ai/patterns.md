@@ -6,7 +6,7 @@ end are in the code but must not be copied.
 ## Handling a webhook
 
 - One entry point, `MessageProcessor.process_webhook_post_request`
-  ([`message_processor.py:77`](../../message_processor.py)). `read_webhook`
+  ([`message_processor.py:69`](../../message_processor.py)). `read_webhook`
   ([`webhook.py:13`](../../webhook.py)) reads every entry, change and message of the POST and drops
   the changes for other phone numbers, and the messages with no `from`: Meta leaves it out for a sender who
   uses a WhatsApp username, and the bot answers phone numbers only. Delivery statuses are logged.
@@ -23,7 +23,7 @@ end are in the code but must not be copied.
   marked read and `dispatch` hands it, by `message['type']`, to one `process_*` method.
 - Each `process_*` method reads `recipient_id`, `message_id` and the sender's language at its top,
   starts a timer, and ends in one outcome log line. Example: `process_audio`
-  ([`message_processor.py:176`](../../message_processor.py)). One exception, `process_typed_choice`
+  ([`message_processor.py:168`](../../message_processor.py)). One exception, `process_typed_choice`
   ([`text_handlers.py:28`](../../text_handlers.py)): a typed reply that names an action
   leaves its outcome to `process_action`. `process_text` only routes a text: to
   `process_typed_choice` when it replies to a transcription (one in memory, or any message when the text
@@ -40,7 +40,7 @@ end are in the code but must not be copied.
 - Text goes through `send_text` ([`whatsapp_messages.py:79`](../../whatsapp_messages.py)), which
   splits at WhatsApp's `TEXT_BODY_MAX_CHARS` and chains the pieces as replies. A reply that is one message
   of `translations.py` goes through `reply_with(to, reply_to, language, key)`
-  ([`message_processor.py:152`](../../message_processor.py)).
+  ([`message_processor.py:144`](../../message_processor.py)).
 - Interactive messages (buttons, list) go through `send_interactive`
   ([`whatsapp_messages.py:91`](../../whatsapp_messages.py)), which wraps an `interactive` dict in
   `MessageObject(...).base_data` and posts it with the wrapper's public `post_request`:
@@ -67,11 +67,11 @@ end are in the code but must not be copied.
 
 Reactions on the user's message, never extra text: 👂 while transcribing, ⏳ while a button's action
 runs, ✅ when done, ❌ on failure (`*_REACTION` constants,
-[`message_processor.py:19`](../../message_processor.py)).
+[`message_processor.py:17`](../../message_processor.py)).
 
 ## State
 
-On `MessageProcessor` ([`message_processor.py:46`](../../message_processor.py)): three capped,
+On `MessageProcessor` ([`message_processor.py:38`](../../message_processor.py)): three capped,
 thread-safe maps of `memory.py`, the senders' chosen languages and the transcriptions (`Recent`) and
 the handled message ids (`Once`), plus the `RateLimit` of `limits.py`, which keeps each sender's last
 hour of messages for the most recent senders, and `running_per_sender` (`RunningLimit` of `memory.py`),
@@ -81,7 +81,7 @@ transcriptions are read and written only through `get_/set_user_language` and
 to (the transcription, the buttons, the menu), and by the voice note's own id as soon as it is
 transcribed, so Meta's retry of a failed reply reuses it.
 When a lookup misses, the voice note is downloaded and transcribed again (`transcribe_again`,
-[`message_processor.py:219`](../../message_processor.py)); only when WhatsApp no longer has it
+[`message_processor.py:211`](../../message_processor.py)); only when WhatsApp no longer has it
 (`MediaGone`: Graph answers 400 or 404 for its media id) is the user asked to send it again, and any
 other download failure is `action_failed`, since a second tap may work. No database, no files.
 
@@ -89,7 +89,7 @@ other download failure is `action_failed`, since a second tap may work. No datab
 
 - Side calls are best effort: `send_reaction`, `mark_as_read`
   ([`whatsapp_messages.py:67`](../../whatsapp_messages.py)) and `send_failure`
-  ([`message_processor.py:287`](../../message_processor.py)) catch `WHATSAPP_ERRORS`, print and carry
+  ([`message_processor.py:279`](../../message_processor.py)) catch `WHATSAPP_ERRORS`, print and carry
   on. A bug (any other exception) still raises.
 - WhatsApp errors keep Meta's answer through `raise_with_meta_error`
   ([`whatsapp_errors.py:27`](../../whatsapp_errors.py)), which raises `MetaError`.
@@ -111,17 +111,18 @@ other download failure is `action_failed`, since a second tap may work. No datab
   or paid for.
 - An empty transcription gets ❌ and `empty_transcription`; a language answer with no code raises
   `NoLanguageCode` and gets `action_failed`.
-- A voice note that fails at `MEASURE` or `CONVERT`, or that OpenAI refuses at `TRANSCRIBE` with a 400
-  (`BadRequestError`: audio under 0.1 s, say), gets ❌ and `voice_note_unreadable` (record it again)
-  instead of a raise: the same file fails the same way, so Meta's retry cannot help
-  (`retry_cannot_help`). Other failures still raise.
+- A voice note that fails on its own file (`FILE_ERRORS`: ffmpeg cannot decode it at `MEASURE` or
+  refuses it at `CONVERT`, or OpenAI refuses it at `TRANSCRIBE` with a 400, as for audio under 0.1 s)
+  gets ❌ and `voice_note_unreadable` (record it again) instead of a raise: the same file fails the same
+  way, so Meta's retry cannot help (`retry_cannot_help`). Other failures still raise, a missing ffmpeg
+  or an ffmpeg timeout included: those are the dyno's, and a retry may pass.
 - Errors are described for logs with `describe(e)` ([`logs.py:25`](../../logs.py)).
 - A voice note over `VOICE_NOTE_MAX_MINUTES` is measured right after the download and answered with
   `voice_note_too_long` and ❌, before it is converted or paid for (`VoiceNoteTooLong`, `limits.py`).
   It is measured by decoding it, up to just past the limit: a header or a tag can claim any length.
 - Only a transcription that has words is kept: an empty one is never reused by a retry.
 - Handling a voice note runs in stages (`DOWNLOAD`, `MEASURE`, `CONVERT`, `TRANSCRIBE`, `REPLY`, named once in
-  `stages.py`), each inside `with stage(name):` ([`stages.py:16`](../../stages.py)), which turns any
+  `stages.py`), each inside `with stage(name):` ([`stages.py:19`](../../stages.py)), which turns any
   failure into a `StageError` naming the stage; the outcome line is `failed at <stage>`.
 
 ## Logs

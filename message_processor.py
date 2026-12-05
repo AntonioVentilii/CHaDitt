@@ -202,7 +202,7 @@ class MessageProcessor(TextHandlers):
         except StageError as e:
             log_outcome('audio', message, str(e), started, describe(e.__cause__))
             self.whatsapp.send_reaction(recipient_id, message_id, FAILED_REACTION)
-            if retry_cannot_help(e):  # tell the user
+            if retry_cannot_help(e):
                 self.send_failure(recipient_id, message_id, language)
                 return
             raise

@@ -116,8 +116,6 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `get_/set_user_transcription`           | 70   | A transcription by the id of a message that shows it |
 | `process_message(message, wa_id)`       | 89   | Handles one message once: filters, the retry guard, the rate limit, then `dispatch`; False while another thread still handles it |
 | `within_rate_limit(message, wa_id)`     | 122  | Whether the sender is within the hour's limit; tells them once when not |
-| `StillHandling`                         | 41   | Raised when a message of the POST is still running elsewhere: the route answers 503 |
-| `retry_cannot_help(e)`                  | 35   | Whether a voice note's `StageError` fails the same way every time: `MEASURE`, `CONVERT`, a 400 at `TRANSCRIBE` |
 | `dispatch(message, wa_id)`              | 137   | Hands a message, by type, to its `process_*` method             |
 | `transcribe(media_id)`                  | 216  | `transcribe_voice_note` with the processor's `WhatsApp` |
 | `answer_too_long(...)`                  | 161  | Logs, reacts ❌ and answers `voice_note_too_long` |
@@ -127,6 +125,13 @@ Everything shared that already exists. Search here before writing a helper, a co
 | `answer_context_not_found(...)`         | 156   | Logs and answers a reply whose transcription and voice note are gone |
 | `send_failure(...)`                     | 287  | Best-effort "something went wrong" in the sender's language |
 | `transcribe_again(...)`                 | 219  | A wiped transcription from the voice note again; '' when WhatsApp no longer has it |
+
+## Module level of `message_processor.py`
+
+| Name                                    | Line | What it does                                                    |
+| --------------------------------------- | ---- | --------------------------------------------------------------- |
+| `retry_cannot_help(e)`                  | 35   | Whether a voice note's `StageError` fails the same way every time: `MEASURE`, `CONVERT`, a 400 at `TRANSCRIBE` |
+| `StillHandling`                         | 41   | Raised when a message of the POST is still running elsewhere: the route answers 503 |
 
 ## Constants
 

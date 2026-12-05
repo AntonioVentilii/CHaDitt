@@ -20,6 +20,7 @@ localized_messages = {
         "context_not_found": "It seems I forgot already about that message. Please send it again.",
         "action_failed": "Sorry, something went wrong. Please try again in a moment.",
         "empty_transcription": "I could not hear any words in this voice note.",
+        "voice_note_unreadable": "I can't hear this voice note. Please try recording it again.",
         "too_many_messages": "You have sent a lot of messages in the last hour. I will answer again in a little while.",
         "voice_note_too_long": "This voice note is too long: I can transcribe up to {minutes} minutes.",
     },
@@ -42,6 +43,7 @@ localized_messages = {
         "context_not_found": "Sembra che abbia già dimenticato quel messaggio. Per favore invialo di nuovo.",
         "action_failed": "Mi dispiace, qualcosa è andato storto. Riprova tra poco.",
         "empty_transcription": "Non ho sentito parole in questo vocale.",
+        "voice_note_unreadable": "Non riesco a sentire questo vocale. Prova a registrarlo di nuovo.",
         "too_many_messages": "Hai mandato molti messaggi nell'ultima ora. Ti risponderò di nuovo tra un po'.",
         "voice_note_too_long": "Questo vocale è troppo lungo: posso trascrivere fino a {minutes} minuti.",
     },
@@ -64,6 +66,7 @@ localized_messages = {
         "context_not_found": "Parece que ya olvidé ese mensaje. Por favor envíalo de nuevo.",
         "action_failed": "Lo siento, algo salió mal. Inténtalo de nuevo en un momento.",
         "empty_transcription": "No he oído ninguna palabra en esta nota de voz.",
+        "voice_note_unreadable": "No consigo oír esta nota de voz. Prueba a grabarla de nuevo.",
         "too_many_messages": "Has enviado muchos mensajes en la última hora. "
                              "Te responderé de nuevo dentro de un rato.",
         "voice_note_too_long": "Esta nota de voz es demasiado larga: puedo transcribir hasta {minutes} minutos.",
@@ -87,6 +90,7 @@ localized_messages = {
         "context_not_found": "Parece que já esqueci daquela mensagem. Por favor, envie-a novamente.",
         "action_failed": "Desculpe, algo deu errado. Tente de novo daqui a pouco.",
         "empty_transcription": "Não ouvi nenhuma palavra neste áudio.",
+        "voice_note_unreadable": "Não consigo ouvir este áudio. Tente gravá-lo de novo.",
         "too_many_messages": "Você enviou muitas mensagens na última hora. Volto a responder daqui a pouco.",
         "voice_note_too_long": "Este áudio é longo demais: consigo transcrever até {minutes} minutos.",
     },
@@ -109,6 +113,7 @@ localized_messages = {
         "context_not_found": "Il semble que j'ai déjà oublié ce message. Veuillez le renvoyer.",
         "action_failed": "Désolé, quelque chose s'est mal passé. Réessayez dans un instant.",
         "empty_transcription": "Je n'ai entendu aucun mot dans ce message vocal.",
+        "voice_note_unreadable": "Je n'arrive pas à entendre ce message vocal. Essayez de l'enregistrer à nouveau.",
         "too_many_messages": "Vous avez envoyé beaucoup de messages au cours de la dernière heure. "
                              "Je vous répondrai à nouveau d'ici peu.",
         "voice_note_too_long": "Ce message vocal est trop long : je peux transcrire jusqu'à {minutes} minutes.",
@@ -134,6 +139,7 @@ localized_messages = {
                              "erneut.",
         "action_failed": "Entschuldigung, etwas ist schiefgelaufen. Bitte versuchen Sie es gleich noch einmal.",
         "empty_transcription": "Ich habe in dieser Sprachnachricht keine Worte gehört.",
+        "voice_note_unreadable": "Ich kann diese Sprachnachricht nicht hören. Bitte nehmen Sie sie noch einmal auf.",
         "too_many_messages": "Sie haben in der letzten Stunde viele Nachrichten gesendet. "
                              "Ich antworte Ihnen in Kürze wieder.",
         "voice_note_too_long": "Diese Sprachnachricht ist zu lang: Ich kann bis zu {minutes} Minuten transkribieren.",

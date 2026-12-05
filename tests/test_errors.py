@@ -11,6 +11,7 @@ import text_handlers
 import transcription
 from stages import StageError
 from tests.test_helpers import failed_at, openai_refusal
+from translations import get_localized_message
 from whatsapp_errors import MetaError, raise_with_meta_error
 
 
@@ -92,19 +93,17 @@ class TranscribeTest(unittest.TestCase):
         processor = mp.MessageProcessor()
         processor.whatsapp = mock.Mock()
         message = {'id': 'wamid.1', 'from': '39123', 'type': 'audio', 'audio': {'id': 'media1'}}
-        with mock.patch.object(processor, 'transcribe', side_effect=StageError('measure')), \
-                mock.patch.object(processor, 'send_failure') as send_failure:
+        with mock.patch.object(processor, 'transcribe', side_effect=StageError('measure')):
             processor.process_audio(message, '39123')
-        send_failure.assert_called_once()
+        self.assert_unreadable(processor)
 
     def test_a_file_openai_refuses_is_answered_not_retried(self):
         processor = mp.MessageProcessor()
         processor.whatsapp = mock.Mock()
         message = {'id': 'wamid.1', 'from': '39123', 'type': 'audio', 'audio': {'id': 'media1'}}
-        with mock.patch.object(processor, 'transcribe', side_effect=failed_at('transcribe', openai_refusal())), \
-                mock.patch.object(processor, 'send_failure') as send_failure:
+        with mock.patch.object(processor, 'transcribe', side_effect=failed_at('transcribe', openai_refusal())):
             processor.process_audio(message, '39123')
-        send_failure.assert_called_once()
+        self.assert_unreadable(processor)
 
     def test_a_failure_a_retry_may_fix_is_raised(self):
         processor = mp.MessageProcessor()
@@ -113,6 +112,11 @@ class TranscribeTest(unittest.TestCase):
         for down in (failed_at('transcribe', OpenAIError('down')), failed_at('download', openai_refusal())):
             with mock.patch.object(processor, 'transcribe', side_effect=down), self.assertRaises(StageError):
                 processor.process_audio(message, '39123')
+
+    def assert_unreadable(self, processor: mp.MessageProcessor):
+        """The sender is asked to record the voice note again, not to retry it."""
+        unreadable = get_localized_message('it', 'voice_note_unreadable')
+        processor.whatsapp.send_text.assert_called_once_with('39123', unreadable, 'wamid.1')
 
 
 if __name__ == '__main__':

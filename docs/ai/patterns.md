@@ -112,8 +112,9 @@ other download failure is `action_failed`, since a second tap may work. No datab
 - An empty transcription gets ❌ and `empty_transcription`; a language answer with no code raises
   `NoLanguageCode` and gets `action_failed`.
 - A voice note that fails at `MEASURE` or `CONVERT`, or that OpenAI refuses at `TRANSCRIBE` with a 400
-  (`BadRequestError`: audio under 0.1 s, say), gets ❌ and `action_failed` instead of a raise: the same
-  file fails the same way, so Meta's retry cannot help (`retry_cannot_help`). Other failures still raise.
+  (`BadRequestError`: audio under 0.1 s, say), gets ❌ and `voice_note_unreadable` (record it again)
+  instead of a raise: the same file fails the same way, so Meta's retry cannot help
+  (`retry_cannot_help`). Other failures still raise.
 - Errors are described for logs with `describe(e)` ([`logs.py:25`](../../logs.py)).
 - A voice note over `VOICE_NOTE_MAX_MINUTES` is measured right after the download and answered with
   `voice_note_too_long` and ❌, before it is converted or paid for (`VoiceNoteTooLong`, `limits.py`).

@@ -15,7 +15,7 @@ OpenAI retires models; a retired model makes every call fail with a 404 (PR #12)
    transcription of a short voice note. Put the results and the prices in the pull request body.
    A wrong or retired model answers 404, which is raised, so Meta retries the voice note. A parameter
    the model does not take answers 400, and a voice note that gets a 400 at transcription is answered
-   `action_failed` and never retried (`retry_cannot_help`). A bad transcription parameter therefore
+   `voice_note_unreadable` and never retried (`retry_cannot_help`). A bad transcription parameter therefore
    loses every voice note until it is fixed, so this check comes before the merge.
 
 ## A prompt

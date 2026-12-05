@@ -112,20 +112,21 @@ Everything shared that already exists. Search here before writing a helper, a co
 
 | Method                                  | Line | What it does                                                    |
 | --------------------------------------- | ---- | --------------------------------------------------------------- |
-| `get_/set_user_language`                | 58   | A sender's language, defaulting to the one of their number |
-| `get_/set_user_transcription`           | 64   | A transcription by the id of a message that shows it |
-| `process_message(message, wa_id)`       | 83   | Handles one message once: filters, the retry guard, the rate limit, then `dispatch`; False while another thread still handles it |
-| `within_rate_limit(message, wa_id)`     | 116  | Whether the sender is within the hour's limit; tells them once when not |
-| `StillHandling`                         | 35   | Raised when a message of the POST is still running elsewhere: the route answers 503 |
-| `dispatch(message, wa_id)`              | 131   | Hands a message, by type, to its `process_*` method             |
-| `transcribe(media_id)`                  | 212  | `transcribe_voice_note` with the processor's `WhatsApp` |
-| `answer_too_long(...)`                  | 155  | Logs, reacts ❌ and answers `voice_note_too_long` |
-| `answer_action_failed(...)`             | 161  | A button's failure: `answer_too_long` for a voice note too long, else `action_failed` |
-| `send_translation_menu(...)`            | 233  | Asks which language to translate into, keeping the transcription |
-| `reply_with(to, reply_to, language, key)` | 146   | Replies with one message of `translations.py` |
-| `answer_context_not_found(...)`         | 150   | Logs and answers a reply whose transcription and voice note are gone |
-| `send_failure(...)`                     | 283  | Best-effort "something went wrong" in the sender's language |
-| `transcribe_again(...)`                 | 215  | A wiped transcription from the voice note again; '' when WhatsApp no longer has it |
+| `get_/set_user_language`                | 64   | A sender's language, defaulting to the one of their number |
+| `get_/set_user_transcription`           | 70   | A transcription by the id of a message that shows it |
+| `process_message(message, wa_id)`       | 89   | Handles one message once: filters, the retry guard, the rate limit, then `dispatch`; False while another thread still handles it |
+| `within_rate_limit(message, wa_id)`     | 122  | Whether the sender is within the hour's limit; tells them once when not |
+| `StillHandling`                         | 41   | Raised when a message of the POST is still running elsewhere: the route answers 503 |
+| `retry_cannot_help(e)`                  | 35   | Whether a voice note's `StageError` fails the same way every time: `MEASURE`, `CONVERT`, a 400 at `TRANSCRIBE` |
+| `dispatch(message, wa_id)`              | 137   | Hands a message, by type, to its `process_*` method             |
+| `transcribe(media_id)`                  | 216  | `transcribe_voice_note` with the processor's `WhatsApp` |
+| `answer_too_long(...)`                  | 161  | Logs, reacts ❌ and answers `voice_note_too_long` |
+| `answer_action_failed(...)`             | 167  | A button's failure: `answer_too_long` for a voice note too long, else `action_failed` |
+| `send_translation_menu(...)`            | 237  | Asks which language to translate into, keeping the transcription |
+| `reply_with(to, reply_to, language, key)` | 152   | Replies with one message of `translations.py` |
+| `answer_context_not_found(...)`         | 156   | Logs and answers a reply whose transcription and voice note are gone |
+| `send_failure(...)`                     | 287  | Best-effort "something went wrong" in the sender's language |
+| `transcribe_again(...)`                 | 219  | A wiped transcription from the voice note again; '' when WhatsApp no longer has it |
 
 ## Constants
 

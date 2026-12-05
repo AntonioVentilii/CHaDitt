@@ -3,8 +3,9 @@ import tempfile
 import unittest
 from unittest import mock
 
+import httpx2
 import requests
-from openai import OpenAIError
+from openai import BadRequestError, OpenAIError
 
 import message_processor as mp
 import text_handlers
@@ -95,6 +96,34 @@ class TranscribeTest(unittest.TestCase):
                 mock.patch.object(processor, 'send_failure') as send_failure:
             processor.process_audio(message, '39123')
         send_failure.assert_called_once()
+
+    def test_a_file_openai_refuses_is_answered_not_retried(self):
+        processor = mp.MessageProcessor()
+        processor.whatsapp = mock.Mock()
+        message = {'id': 'wamid.1', 'from': '39123', 'type': 'audio', 'audio': {'id': 'media1'}}
+        with mock.patch.object(processor, 'transcribe', side_effect=self.failed_at('transcribe', self.refused())), \
+                mock.patch.object(processor, 'send_failure') as send_failure:
+            processor.process_audio(message, '39123')
+        send_failure.assert_called_once()
+
+    def test_a_failure_a_retry_may_fix_is_raised(self):
+        processor = mp.MessageProcessor()
+        processor.whatsapp = mock.Mock()
+        message = {'id': 'wamid.1', 'from': '39123', 'type': 'audio', 'audio': {'id': 'media1'}}
+        for down in (self.failed_at('transcribe', OpenAIError('down')), self.failed_at('download', self.refused())):
+            with mock.patch.object(processor, 'transcribe', side_effect=down), self.assertRaises(StageError):
+                processor.process_audio(message, '39123')
+
+    @staticmethod
+    def refused() -> BadRequestError:
+        return BadRequestError('Audio file is too short', response=httpx2.Response(
+            400, request=httpx2.Request('POST', 'https://api.openai.com/v1/audio/transcriptions')), body=None)
+
+    @staticmethod
+    def failed_at(name: str, cause: Exception) -> StageError:
+        error = StageError(name)
+        error.__cause__ = cause
+        return error
 
 
 if __name__ == '__main__':

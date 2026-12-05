@@ -1,11 +1,13 @@
 import time
 
+from openai import BadRequestError
+
 from actions import ACTIONS, action_title, needs_target, owned_media_id, parse_reply_id, run_action
 from configs import MOBILE_ID
 from limits import ALLOWED, LIMITED, RUNNING_PER_SENDER_MAX, VOICE_NOTE_MAX_MINUTES, RateLimit, VoiceNoteTooLong
 from logs import describe, log_outcome, log_statuses, masked, short_id
 from memory import CLAIMED, FINISHED, Once, Recent, RunningLimit
-from stages import CONVERT, MEASURE, REPLY, StageError, stage
+from stages import CONVERT, MEASURE, REPLY, TRANSCRIBE, StageError, stage
 from text_format import titled
 from transcription import transcribe_voice_note
 from text_handlers import TextHandlers
@@ -28,6 +30,12 @@ HANDLED_MESSAGES_KEPT = 5000
 LANGUAGES_KEPT = 5000
 # Nothing to answer: a reaction to one of the bot's messages, a notice that a number changed.
 IGNORED_TYPES = ('reaction', 'system')
+
+
+def retry_cannot_help(e: StageError) -> bool:
+    """A file that cannot be measured or converted, or that gets an OpenAI refusal (a 400 at TRANSCRIBE, as for
+    audio under 0.1 s), fails the same way every time: Meta's retry cannot help."""
+    return e.stage in (MEASURE, CONVERT) or (e.stage == TRANSCRIBE and isinstance(e.__cause__, BadRequestError))
 
 
 class StillHandling(Exception):
@@ -194,7 +202,7 @@ class MessageProcessor(TextHandlers):
         except StageError as e:
             log_outcome('audio', message, str(e), started, describe(e.__cause__))
             self.whatsapp.send_reaction(recipient_id, message_id, FAILED_REACTION)
-            if e.stage in (MEASURE, CONVERT):  # the same file fails the same way: a retry cannot help, tell the user
+            if retry_cannot_help(e):  # tell the user
                 self.send_failure(recipient_id, message_id, language)
                 return
             raise

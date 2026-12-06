@@ -1,8 +1,8 @@
 # Agent docs
 
 The long form behind [`AGENTS.md`](../../AGENTS.md). Read `AGENTS.md` first, then only the page you
-need. The rules common to every repository are in the universal standard,
-https://github.com/AntonioVentilii/officina/blob/main/standards/code.md; these pages add what is
+need. The common rules are in the code standard,
+[`docs/ai/code-standard.md`](./code-standard.md); these pages add what is
 specific to this one.
 
 ```

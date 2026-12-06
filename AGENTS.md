@@ -74,9 +74,8 @@ More in [`docs/ai/structure.md`](./docs/ai/structure.md).
 
 ## The standard
 
-Every change follows the universal code standard:
-https://github.com/AntonioVentilii/officina/blob/main/standards/code.md. It is not repeated here;
-cite its rules by number and name ("rule 5, one value, one place"). This repository adds only:
+Every change follows the code standard:
+[`docs/ai/code-standard.md`](./docs/ai/code-standard.md). Cite its rules by number and name ("rule 5, one value, one place"). This repository adds only:
 
 - **Strings for people live in [`translations.py`](./translations.py)**, in all six languages at once
   (rule 5). Prompts for the model live in [`openai_wrapper/`](./openai_wrapper/), in English.

@@ -8,7 +8,7 @@ Highest wins:
 2. CI: [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml).
 3. `CODEOWNERS` (none yet: Antonio reviews everything).
 4. These pages.
-5. [`AGENTS.md`](../../AGENTS.md) and the universal standard.
+5. [`AGENTS.md`](../../AGENTS.md) and the code standard.
 6. Tool layers: [`CLAUDE.md`](../../CLAUDE.md) and any other.
 
 A contradiction is a bug in the lower source: stop and ask, or fix the lower one in its own change.

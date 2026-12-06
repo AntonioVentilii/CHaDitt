@@ -8,6 +8,7 @@ specific to this one.
 ```
 docs/ai/
 ├── README.md            you are here
+├── code-standard.md     the code standard: the numbered rules and the truth hierarchy
 ├── governance.md        protected paths, what needs asking, the meta-update map
 ├── structure.md         the modules, where new code goes, the direction of imports
 ├── patterns.md          how a webhook is handled, replies, state, errors, logs; anti-patterns

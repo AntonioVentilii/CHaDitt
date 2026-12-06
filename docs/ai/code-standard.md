@@ -62,7 +62,7 @@ The meta-update rule: a pull request that adds a pattern, a shared piece of code
 
 ### 14. Writing
 
-No em dash (U+2014) anywhere, in code, comments, docs or messages, and no en dash (U+2013) used the same way, as a break with whitespace on both sides: write a comma, a colon, parentheses or two sentences. An en dash between two values with no spaces is a range and stays (`10–20`, `Mon–Fri`). A check enforces both by matching U+2014, and U+2013 with whitespace on both sides (`\u2014|\s\u2013\s`). Comments say why, never what. No AI attribution in commits, pull requests or code.
+No em dash (U+2014) anywhere, in code, comments, docs or messages, and no en dash (U+2013) used the same way, as a break with whitespace on both sides: write a comma, a colon, parentheses or two sentences. An en dash between two values with no spaces is a range and stays (`10–20`, `Mon–Fri`). No check in this repository enforces it yet: the author and the reviewer do. Comments say why, never what. No AI attribution in commits, pull requests or code.
 
 ### 15. Idempotent
 
@@ -79,8 +79,8 @@ When two sources disagree, the higher one wins:
 1. The code, as it is on the default branch.
 2. CI: the checks that must pass.
 3. `CODEOWNERS`: who reviews what.
-4. The repository's `docs/ai/**` pages.
-5. Its `AGENTS.md`, and this page.
+4. The repository's `docs/ai/**` pages, this standard included.
+5. Its `AGENTS.md`.
 6. Tool layers: `CLAUDE.md`, `.cursor/rules`, Copilot instructions and the like. They point to `AGENTS.md` and never contradict it.
 
 A contradiction is a bug in the lower source. Do not pick a side silently: stop and ask the owner, or fix the lower source in its own change.
